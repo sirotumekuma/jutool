@@ -45,7 +45,7 @@ const scheduleStorageKey = "ju-count-schedules";
 const groupStorageKey = "ju-count-schedule-groups";
 const taskStorageKey = "ju-count-tasks";
 const memoStorageKey = "ju-countool-memos";
-const reminderStorageKey = "ju-remoinder-events";
+const reminderStorageKey = "ju-remainder-events";
 const scheduleModes = ["normal", "short", "test"];
 const BELL_COUNTDOWN_SECONDS = 41;
 const RAINBOW_SPEED_STORAGE_KEY = "ju-count-rainbow-speed";
@@ -86,8 +86,12 @@ if (storedSchedules) {
 normalizeSchedules(schoolSchedules);
 const savedMode = localStorage.getItem("ju-count-mode");
 let currentMode = savedMode && schoolSchedules[savedMode] ? savedMode : "normal";
-const storedColor = localStorage.getItem("ju-count-color") || "#007bff";
-const savedColor = storedColor === "rainbow" || /^#[\da-f]{6}$/i.test(storedColor) ? storedColor : "#007bff";
+const storedColor = localStorage.getItem("ju-count-color");
+const savedColor = !storedColor || storedColor.toLowerCase() === "#007bff"
+  ? "#e8590c"
+  : storedColor === "rainbow" || /^#[\da-f]{6}$/i.test(storedColor)
+    ? storedColor
+    : "#e8590c";
 const storedRainbowSpeed = Number(localStorage.getItem(RAINBOW_SPEED_STORAGE_KEY));
 const savedRainbowSpeed = Number.isFinite(storedRainbowSpeed)
   ? Math.min(MAX_RAINBOW_SPEED, Math.max(MIN_RAINBOW_SPEED, storedRainbowSpeed))

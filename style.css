@@ -1,13 +1,13 @@
 :root {
-  --accent: #2563eb;
-  --accent-dark: #1d4ed8;
-  --surface: #ffffff;
-  --background: #f5f7fb;
-  --text: #172033;
-  --muted: #718096;
-  --border: #e6eaf0;
-  --panel: #f0f3f8;
-  --shadow: 0 22px 60px rgba(31, 50, 81, .1);
+  --accent: #e8590c;
+  --accent-dark: #bd4708;
+  --surface: #fffefa;
+  --background: #f7f3ed;
+  --text: #28231f;
+  --muted: #797168;
+  --border: #e9e1d8;
+  --panel: #f2ebe3;
+  --shadow: 0 22px 60px rgba(75, 43, 22, .1);
   --radius-lg: 24px;
   --radius-md: 14px;
 }
@@ -15,24 +15,24 @@
 * { box-sizing: border-box; }
 html { color-scheme: light; scrollbar-gutter: stable; }
 body.dark-mode {
-  --surface: #1b2433;
-  --background: #101722;
-  --text: #f3f6fb;
-  --muted: #9aa8bb;
-  --border: #2d394b;
-  --panel: #222e40;
+  --surface: #211b17;
+  --background: #14110f;
+  --text: #f5eee7;
+  --muted: #b8a99d;
+  --border: #40332b;
+  --panel: #2c231e;
   --shadow: 0 22px 60px rgba(0, 0, 0, .3);
   color-scheme: dark;
 }
 .maintenance-banner { position: fixed; inset: 0 0 auto; z-index: 1001; padding: 12px 20px; border-bottom: 1px solid #fed7aa; color: #9a3412; background: #fff7ed; font-size: .88rem; font-weight: 700; line-height: 1.5; text-align: center; }
 body.dark-mode .maintenance-banner { border-color: #7c2d12; color: #fed7aa; background: #431407; }
-.maintenance-screen { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 80px 24px 24px; color: #172033; background: #f5f7fb; font-size: 1.1rem; font-weight: 700; text-align: center; }
-body.dark-mode .maintenance-screen { color: #f3f6fb; background: #101722; }
+.maintenance-screen { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 80px 24px 24px; color: #28231f; background: #f7f3ed; font-size: 1.1rem; font-weight: 700; text-align: center; }
+body.dark-mode .maintenance-screen { color: #f5eee7; background: #14110f; }
 body {
   min-width: 280px;
   margin: 0;
   color: var(--text);
-  background: radial-gradient(circle at 50% -10%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 34rem), var(--background);
+  background: var(--background);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans JP", sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -104,6 +104,8 @@ h1 { margin-bottom: 0; font-size: clamp(1.7rem, 5vw, 2.25rem); letter-spacing: -
 .schedule-item__time { font-variant-numeric: tabular-nums; white-space: nowrap; }
 footer { padding: 24px 0 0; color: var(--muted); text-align: center; font-size: .7rem; }
 .app-shell > footer > nav { text-align: left; }
+.app-shell > footer > nav a { color: var(--accent-dark); }
+.app-shell > footer > nav a:hover { color: var(--accent); }
 
 .settings-overlay { position: fixed; inset: 0; z-index: 10; padding: 24px 16px; overflow-y: auto; background: rgba(9, 17, 30, .58); backdrop-filter: blur(7px); }
 .menu-drawer { position: fixed; inset: 0 0 0 auto; z-index: 15; width: min(88vw, 360px); padding: 26px 20px; color: var(--text); background: var(--surface); box-shadow: -18px 0 45px rgba(0,0,0,.18); transform: translateX(100%); transition: transform .25s ease; }
@@ -169,7 +171,7 @@ footer { padding: 24px 0 0; color: var(--muted); text-align: center; font-size: 
 .schedule-editor-row input { width: 100%; min-width: 0; padding: 8px 6px; border: 1px solid var(--border); border-radius: 8px; color: var(--text); background: var(--surface); font-size: .76rem; }
 .schedule-editor-row input[type="number"] { text-align: right; }
 .remove-period-button { color: #dc3545; background: transparent; cursor: pointer; font-size: 1.1rem; }
-.saved-groups-section { margin-top: 10px; }.schedule-group-actions { display: grid; grid-template-columns: 1fr auto; gap: 7px; margin-top: 10px; }.schedule-group-actions .schedule-view-button { width: auto; margin: 0; padding: 9px 12px; font-size: .76rem; }.load-group-button { background: #6f42c1; }.setting-message { min-height: 1.2em; margin: 8px 0 0; color: var(--accent-dark); font-size: .74rem; }
+.saved-groups-section { margin-top: 10px; }.schedule-group-actions { display: grid; grid-template-columns: 1fr auto; gap: 7px; margin-top: 10px; }.schedule-group-actions .schedule-view-button { width: auto; margin: 0; padding: 9px 12px; font-size: .76rem; }.load-group-button { background: var(--accent); }.setting-message { min-height: 1.2em; margin: 8px 0 0; color: var(--accent-dark); font-size: .74rem; }
 .switch { position: relative; width: 46px; height: 26px; flex: 0 0 auto; }.switch input { width: 0; height: 0; opacity: 0; }.switch__slider { position: absolute; inset: 0; border-radius: 20px; background: var(--border); cursor: pointer; transition: background .2s; }.switch__slider::before { position: absolute; width: 20px; height: 20px; left: 3px; bottom: 3px; border-radius: 50%; background: #fff; content: ""; transition: transform .2s; }.switch input:checked + .switch__slider { background: var(--accent); }.switch input:checked + .switch__slider::before { transform: translateX(20px); }
 .onboarding-panel { margin-top: 12vh; text-align: center; }.onboarding-panel h2 { margin: 4px 0 10px; font-size: 1.45rem; }.onboarding-description { margin-bottom: 22px; color: var(--muted); font-size: .84rem; }.onboarding-options { display: grid; gap: 9px; }.onboarding-option { display: flex; align-items: center; justify-content: space-between; padding: 15px 17px; border: 1px solid var(--border); border-radius: 11px; color: var(--text); background: var(--surface); cursor: pointer; text-align: left; }.onboarding-option:hover { border-color: var(--accent); background: var(--panel); }.onboarding-option strong { font-size: .9rem; }.onboarding-option span { color: var(--muted); font-size: .76rem; }
 .memo-page { min-height: 100vh; }.memo-app { width: min(calc(100% - 40px), 1100px); margin: 0 auto; padding: 42px 0; }.memo-page-header { display: flex; align-items: center; gap: 20px; margin-bottom: 28px; }.memo-page-header h1 { flex: 1; margin: 0; font-size: 1.7rem; }.memo-page-actions { display: flex; align-items: center; gap: 8px; }.back-link { color: var(--accent-dark); font-size: .82rem; font-weight: 700; text-decoration: none; }.memo-add { position: fixed; top: 28px; right: max(104px, calc((100vw - 980px) / 2 + 92px)); z-index: 9; width: 40px; height: 40px; border-radius: 12px; color: #fff; background: var(--accent); cursor: pointer; font-size: 1.35rem; }.memo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; align-items: start; }.memo-card { min-height: 180px; padding: 18px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); box-shadow: 0 8px 24px rgba(31,50,81,.04); }.memo-card__title, .memo-card__body { display: block; width: 100%; border: 0; outline: 0; color: var(--text); background: transparent; font: inherit; }.memo-card__title { margin-bottom: 11px; font-weight: 700; }.memo-card__body { min-height: 95px; resize: vertical; line-height: 1.6; }.memo-card__footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 13px; border-top: 1px solid var(--border); color: var(--muted); font-size: .7rem; }.memo-card__footer button { color: #dc3545; background: transparent; cursor: pointer; font-size: .7rem; }.memo-empty { color: var(--muted); }
@@ -181,3 +183,4 @@ footer { padding: 24px 0 0; color: var(--muted); text-align: center; font-size: 
 @media (max-width: 480px) { .app-shell, .memo-app { width: min(calc(100% - 24px), 760px); padding-top: 26px; }.status-card { margin-top: 25px; padding: 25px 21px; }.current-date { font-size: .7rem; }.tasks-card, .schedule-panel { padding: 17px; }.schedule-item { grid-template-columns: 58px 1fr; gap: 8px; }.schedule-item__time { grid-column: 2; font-size: .75rem; }.schedule-tools, .schedule-editor-row { grid-template-columns: 1fr 1fr; }.schedule-editor-row input:first-child { grid-column: 1 / -1; }.schedule-editor-row .remove-period-button { grid-column: 2; justify-self: end; }.memo-page-header { gap: 12px; }.memo-page-header h1 { font-size: 1.45rem; } }
 .memo-card { transition: box-shadow .2s; }
 .memo-card:hover { transform: none; }
+.tool-menu { max-height: 100vh; overflow-y: auto; overscroll-behavior: contain; }

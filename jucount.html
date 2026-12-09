@@ -6,7 +6,7 @@
   <meta name="description" content="校時表に合わせて現在の時限と残り時間を表示する、ju!count。">
   <title>ju!count</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="alternate icon" type="image/png" href="jutool.png">
+  <link rel="alternate icon" type="image/png" href="jutools.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -55,8 +55,8 @@
     <footer>
       <p>時刻は端末の現在時刻を使用しています</p>
       <nav aria-label="サイト情報">
-        <a data-confirm-external href="https://sirotumekuma.github.io/sirotume-lab/" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a>
-        <a data-confirm-external href="https://sirotumekuma.github.io/sirotume-lab/" target="_blank" rel="noopener noreferrer">利用規約</a>
+        <a href="privacy.html">プライバシーポリシー</a>
+        <a href="terms.html">利用規約</a>
         <a data-confirm-external href="https://sirotumekuma.github.io/sirotume-lab/" target="_blank" rel="noopener noreferrer">sirotume-lab 2026</a>
       </nav>
     </footer>
@@ -67,12 +67,19 @@
       <button id="menu-close" class="tool-menu__close" type="button" aria-label="メニューを閉じる">×</button>
     </div>
     <nav class="tool-menu__nav" aria-label="アプリメニュー">
-      <a href="index.html">ju!tool ホーム</a>
+      <a href="index.html">ju!tools ホーム</a>
       <a href="jucount.html">ju!count</a>
       <a href="memo.html">ju!memo</a>
-      <a href="ju-reminder.html">ju!reminder</a>
-      <a data-confirm-external href="https://sirotumekuma.github.io/sirotume-lab/" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a>
-      <a data-confirm-external href="https://sirotumekuma.github.io/sirotume-lab/" target="_blank" rel="noopener noreferrer">利用規約</a>
+      <a href="ju-remainder.html">ju!remainder</a>
+      <a href="ju-tools.html?app=study">ju!study</a>
+      <a href="ju-tools.html?app=card">ju!card</a>
+      <a href="ju-tools.html?app=board">ju!board</a>
+      <a href="ju-tools.html?app=mirror">ju!mirror</a>
+      <a href="ju-tools.html?app=qr">ju!qr</a>
+      <a href="ju-tools.html?app=todo">ju!todo</a>
+      <a href="ju-tools.html?app=hw">ju!HW</a>
+      <a href="privacy.html">プライバシーポリシー</a>
+      <a href="terms.html">利用規約</a>
       <a data-confirm-external href="https://sirotumekuma.github.io/sirotume-lab/" target="_blank" rel="noopener noreferrer">sirotume-lab 2026</a>
     </nav>
     <div class="menu-calendar">
@@ -166,9 +173,9 @@
       <div class="setting-group">
         <strong>テーマカラー</strong>
         <div class="color-options" role="group" aria-label="テーマカラー">
-          <button class="color-option is-selected" type="button" data-color="#007bff" aria-label="ブルー" title="ブルー"></button>
+          <button class="color-option" type="button" data-color="#007bff" aria-label="ブルー" title="ブルー"></button>
           <button class="color-option" type="button" data-color="#6f42c1" aria-label="パープル" title="パープル"></button>
-          <button class="color-option" type="button" data-color="#e8590c" aria-label="オレンジ" title="オレンジ"></button>
+          <button class="color-option is-selected" type="button" data-color="#e8590c" aria-label="オレンジ" title="オレンジ"></button>
           <button class="color-option" type="button" data-color="#d63384" aria-label="ピンク" title="ピンク"></button>
           <button class="color-option" type="button" data-color="#00897b" aria-label="ティール" title="ティール"></button>
           <button class="color-option" type="button" data-color="#198754" aria-label="グリーン" title="グリーン"></button>
@@ -179,7 +186,7 @@
           <button class="color-option" type="button" data-color="#495057" aria-label="スレート" title="スレート"></button>
           <button class="color-option color-option--rainbow" type="button" data-color="rainbow" aria-label="虹色" title="虹色"></button>
         </div>
-        <label class="custom-color-picker"><span>カスタムカラー（単色）</span><input id="custom-theme-color" type="color" value="#007bff" aria-label="カスタムカラー"></label>
+        <label class="custom-color-picker"><span>カスタムカラー（単色）</span><input id="custom-theme-color" type="color" value="#e8590c" aria-label="カスタムカラー"></label>
         <button id="rainbow-settings-open" class="schedule-view-button rainbow-settings-open" type="button">虹色アニメーションの設定</button>
       </div>
       <div class="setting-group">

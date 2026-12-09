@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="学習や学校生活に役立つ ju!tools のツール">
+  <title>ju!tools</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="alternate icon" type="image/png" href="jutools.png">
+  <link rel="stylesheet" href="jutools.css">
+  <link rel="stylesheet" href="ju-tools.css">
+</head>
+<body>
+  <div class="tool-home ju-app-home">
+    <header class="tool-header">
+      <a class="tool-header__label" href="index.html">ju!tools</a>
+      <div class="tool-header__actions">
+        <select class="language-select" data-language-selector aria-label="表示言語">
+          <option value="ja">日本語</option><option value="en">English</option><option value="zh">中文</option>
+        </select>
+        <button id="tool-theme-button" class="tool-theme-button" type="button" aria-label="ダークモードに切り替え">◐</button>
+        <button id="menu-button" class="tool-menu-button" type="button" aria-label="メニューを開く" aria-expanded="false">☰</button>
+      </div>
+    </header>
+    <main id="ju-app" class="ju-app-page"></main>
+    <footer class="tool-footer">
+      <nav class="tool-footer__nav" aria-label="サイト情報">
+        <a class="tool-link tool-link--footer" href="privacy.html">プライバシーポリシー</a>
+        <a class="tool-link tool-link--footer" href="terms.html">利用規約</a>
+        <a class="tool-link tool-link--footer tool-link--external" href="https://sirotumekuma.github.io/sirotume-lab/" target="_blank" rel="noopener noreferrer">sirotume-lab 2026</a>
+      </nav>
+    </footer>
+  </div>
+  <aside id="tool-menu" class="tool-menu" aria-hidden="true">
+    <div class="tool-menu__header">
+      <strong>メニュー</strong>
+      <button id="menu-close" class="tool-menu__close" type="button" aria-label="メニューを閉じる">×</button>
+    </div>
+    <nav class="tool-menu__nav" aria-label="アプリメニュー">
+      <a href="index.html">ju!tools ホーム</a>
+      <a href="jucount.html">ju!count</a>
+      <a href="memo.html">ju!memo</a>
+      <a href="ju-remainder.html">ju!remainder</a>
+      <a href="ju-tools.html?app=study">ju!study</a>
+      <a href="ju-tools.html?app=card">ju!card</a>
+      <a href="ju-tools.html?app=board">ju!board</a>
+      <a href="ju-tools.html?app=mirror">ju!mirror</a>
+      <a href="ju-tools.html?app=qr">ju!qr</a>
+      <a href="ju-tools.html?app=todo">ju!todo</a>
+      <a href="ju-tools.html?app=hw">ju!HW</a>
+      <a class="tool-link" href="privacy.html">プライバシーポリシー</a>
+      <a class="tool-link" href="terms.html">利用規約</a>
+      <a class="tool-link tool-link--external" href="https://sirotumekuma.github.io/sirotume-lab/" target="_blank" rel="noopener noreferrer">sirotume-lab 2026</a>
+    </nav>
+  </aside>
+  <script>
+    const juMenuButton = document.querySelector("#menu-button");
+    const juMenu = document.querySelector("#tool-menu");
+    const juMenuClose = document.querySelector("#menu-close");
+    const juThemeButton = document.querySelector("#tool-theme-button");
+    document.body.classList.toggle("dark-mode", localStorage.getItem("ju-tools-dark-mode") === "true");
+    juThemeButton.addEventListener("click", () => {
+      const enabled = !document.body.classList.contains("dark-mode");
+      document.body.classList.toggle("dark-mode", enabled);
+      localStorage.setItem("ju-tools-dark-mode", String(enabled));
+    });
+    const toggleJuMenu = (open) => {
+      juMenu.classList.toggle("is-open", open);
+      juMenu.setAttribute("aria-hidden", String(!open));
+      juMenuButton.setAttribute("aria-expanded", String(open));
+      if (open) juMenuClose.focus();
+    };
+    juMenuButton.addEventListener("click", () => toggleJuMenu(true));
+    juMenuClose.addEventListener("click", () => toggleJuMenu(false));
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") toggleJuMenu(false);
+    });
+  </script>
+  <script src="vendor/qrcode-generator.js"></script>
+  <script src="ju-tools.js"></script>
+  <script src="external-link-confirm.js"></script>
+  <script src="maintenance.js"></script>
+  <script src="i18n.js"></script>
+</body>
+</html>

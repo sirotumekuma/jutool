@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="ju!tool - 学校生活を支えるツール">
-  <title>ju!tool</title>
+  <meta name="description" content="ju!tools - 学校生活を支えるツール">
+  <title>ju!tools</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="alternate icon" type="image/png" href="jutool.png">
-  <link rel="stylesheet" href="jutool.css">
+  <link rel="alternate icon" type="image/png" href="jutools.png">
+  <link rel="stylesheet" href="jutools.css">
 </head>
 <body>
   <main class="tool-home">
     <header class="tool-header">
-      <span class="tool-header__label">ju!tool</span>
+      <span class="tool-header__label">ju!tools</span>
       <div class="tool-header__actions">
         <select class="language-select" data-language-selector aria-label="表示言語">
           <option value="ja">日本語</option><option value="en">English</option><option value="zh">中文</option>
@@ -21,56 +21,91 @@
         <button id="menu-button" class="tool-menu-button" type="button" aria-label="メニューを開く" aria-expanded="false">☰</button>
       </div>
     </header>
-    <section class="logo-hero" aria-label="ju!tool">
-      <button id="logo" class="logo-button" type="button" aria-label="ju!toolのロゴを再生">
-      <svg class="logo" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 264 64" role="img" aria-label="ju!tool">
-        <g class="logo__group logo__group--ghost" aria-hidden="true">
-          <text class="logo__letter logo__letter--j" x="42" y="45">j</text>
-          <text class="logo__letter logo__letter--u" x="72" y="45">u</text>
-          <text class="logo__letter logo__letter--bang" x="111" y="45">!</text>
-          <text class="logo__letter logo__letter--t" x="134" y="45">t</text>
-          <text class="logo__letter logo__letter--o" x="167" y="45">o</text>
-          <text class="logo__letter logo__letter--o2" x="203" y="45">o</text>
-          <text class="logo__letter logo__letter--l" x="239" y="45">l</text>
-        </g>
-        <g class="logo__group logo__group--ghost" aria-hidden="true">
-          <text class="logo__letter logo__letter--j" x="42" y="45">j</text>
-          <text class="logo__letter logo__letter--u" x="72" y="45">u</text>
-          <text class="logo__letter logo__letter--bang" x="111" y="45">!</text>
-          <text class="logo__letter logo__letter--t" x="134" y="45">t</text>
-          <text class="logo__letter logo__letter--o" x="167" y="45">o</text>
-          <text class="logo__letter logo__letter--o2" x="203" y="45">o</text>
-          <text class="logo__letter logo__letter--l" x="239" y="45">l</text>
-        </g>
+    <section class="logo-hero" aria-label="ju!tools">
+      <p class="logo-hero__kicker">学生のためのツール集 <span>01 — 10</span></p>
+      <div class="logo-hero__main">
+        <div class="logo-hero__brand">
+          <div class="logo-mark">
+      <svg class="logo" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 264 64" role="img" aria-label="ju!tools">
         <g class="logo__group">
           <text class="logo__letter logo__letter--j" x="42" y="45">j</text>
           <text class="logo__letter logo__letter--u" x="72" y="45">u</text>
-          <text class="logo__letter logo__letter--bang" x="111" y="45">!</text>
+          <text class="logo__letter logo__letter--bang" x="102" y="45">!</text>
           <text class="logo__letter logo__letter--t" x="134" y="45">t</text>
           <text class="logo__letter logo__letter--o" x="167" y="45">o</text>
           <text class="logo__letter logo__letter--o2" x="203" y="45">o</text>
-          <text data-anim class="logo__letter logo__letter--l" x="239" y="45">l</text>
+          <text class="logo__letter logo__letter--l" x="239" y="45">l</text>
+          <text class="logo__letter logo__letter--s" x="254" y="45">s</text>
         </g>
       </svg>
-      </button>
-      <p class="tagline">school life tools</p>
+          </div>
+          <p class="tagline">学校生活ツール</p>
+        </div>
+        <div class="logo-hero__message">
+          <h1>学校生活を、<br>もっと軽やかに。</h1>
+          <p>時間割も、メモも、学習も、課題も。<br>毎日にちょうどいいツールを、ひとつに。</p>
+          <a class="logo-hero__link" href="#tools">ツールを見てみる <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+      <div class="logo-hero__foot"><span>学校生活に寄り添うツール</span><span>下へスクロールして選ぶ ↓</span></div>
     </section>
-    <section class="tool-grid" aria-label="ju!toolのアプリ">
+    <section id="tools" class="tool-section" aria-labelledby="tools-heading">
+      <header class="tool-section__intro">
+        <h2 id="tools-heading">使いたいツールを選ぶ</h2>
+        <p>目的に合わせて、すぐに使い始められます。</p>
+      </header>
+      <div class="tool-grid">
       <a class="tool-card tool-card--count" href="jucount.html">
-        <span class="tool-card__icon">◷</span>
-        <span><strong>ju!count</strong><small>校時表とカウントダウン</small></span>
-        <span class="tool-card__arrow">→</span>
+        <span class="tool-card__topline"><span class="tool-card__number">01 / 時間</span><span class="tool-card__icon" aria-hidden="true">◷</span></span>
+        <span class="tool-card__copy"><strong>ju!count</strong><small>校時表とカウントダウン</small></span>
+        <span class="tool-card__bottom"><span>ツールを開く</span><span class="tool-card__arrow" aria-hidden="true">↗</span></span>
       </a>
       <a class="tool-card tool-card--memo" href="memo.html">
-        <span class="tool-card__icon">▱</span>
-        <span><strong>ju!memo</strong><small>ちょっと便利なメモ</small></span>
-        <span class="tool-card__arrow">→</span>
+        <span class="tool-card__topline"><span class="tool-card__number">02 / メモ</span><span class="tool-card__icon" aria-hidden="true">▱</span></span>
+        <span class="tool-card__copy"><strong>ju!memo</strong><small>ちょっと便利なメモ</small></span>
+        <span class="tool-card__bottom"><span>ツールを開く</span><span class="tool-card__arrow" aria-hidden="true">↗</span></span>
       </a>
-      <a class="tool-card tool-card--reminder" href="ju-reminder.html">
-        <span class="tool-card__icon">✓</span>
-        <span><strong>ju!reminder</strong><small>予定とリマインダー</small></span>
-        <span class="tool-card__arrow">→</span>
+      <a class="tool-card tool-card--reminder" href="ju-remainder.html">
+        <span class="tool-card__topline"><span class="tool-card__number">03 / 予定</span><span class="tool-card__icon" aria-hidden="true">✓</span></span>
+        <span class="tool-card__copy"><strong>ju!remainder</strong><small>予定とリマインダー</small></span>
+        <span class="tool-card__bottom"><span>ツールを開く</span><span class="tool-card__arrow" aria-hidden="true">↗</span></span>
       </a>
+      <a class="tool-card tool-card--study" href="ju-tools.html?app=study">
+        <span class="tool-card__topline"><span class="tool-card__number">04 / 学習</span><span class="tool-card__icon" aria-hidden="true">◴</span></span>
+        <span class="tool-card__copy"><strong>ju!study</strong><small>ポモドーロタイマー</small></span>
+        <span class="tool-card__bottom"><span>ツールを開く</span><span class="tool-card__arrow" aria-hidden="true">↗</span></span>
+      </a>
+      <a class="tool-card tool-card--card" href="ju-tools.html?app=card">
+        <span class="tool-card__topline"><span class="tool-card__number">05 / 復習</span><span class="tool-card__icon" aria-hidden="true">▤</span></span>
+        <span class="tool-card__copy"><strong>ju!card</strong><small>フラッシュカード</small></span>
+        <span class="tool-card__bottom"><span>ツールを開く</span><span class="tool-card__arrow" aria-hidden="true">↗</span></span>
+      </a>
+      <a class="tool-card tool-card--board" href="ju-tools.html?app=board">
+        <span class="tool-card__topline"><span class="tool-card__number">06 / 表示</span><span class="tool-card__icon" aria-hidden="true">Aa</span></span>
+        <span class="tool-card__copy"><strong>ju!board</strong><small>文字を大きく表示・読み上げ</small></span>
+        <span class="tool-card__bottom"><span>ツールを開く</span><span class="tool-card__arrow" aria-hidden="true">↗</span></span>
+      </a>
+      <a class="tool-card tool-card--mirror" href="ju-tools.html?app=mirror">
+        <span class="tool-card__topline"><span class="tool-card__number">07 / カメラ</span><span class="tool-card__icon" aria-hidden="true">◉</span></span>
+        <span class="tool-card__copy"><strong>ju!mirror</strong><small>カメラで自分を確認</small></span>
+        <span class="tool-card__bottom"><span>ツールを開く</span><span class="tool-card__arrow" aria-hidden="true">↗</span></span>
+      </a>
+      <a class="tool-card tool-card--qr" href="ju-tools.html?app=qr">
+        <span class="tool-card__topline"><span class="tool-card__number">08 / 共有</span><span class="tool-card__icon" aria-hidden="true">▦</span></span>
+        <span class="tool-card__copy"><strong>ju!qr</strong><small>QRコードを作成</small></span>
+        <span class="tool-card__bottom"><span>ツールを開く</span><span class="tool-card__arrow" aria-hidden="true">↗</span></span>
+      </a>
+      <a class="tool-card tool-card--todo" href="ju-tools.html?app=todo">
+        <span class="tool-card__topline"><span class="tool-card__number">09 / タスク</span><span class="tool-card__icon" aria-hidden="true">☑</span></span>
+        <span class="tool-card__copy"><strong>ju!todo</strong><small>やることを整理</small></span>
+        <span class="tool-card__bottom"><span>ツールを開く</span><span class="tool-card__arrow" aria-hidden="true">↗</span></span>
+      </a>
+      <a class="tool-card tool-card--hw" href="ju-tools.html?app=hw">
+        <span class="tool-card__topline"><span class="tool-card__number">10 / 課題</span><span class="tool-card__icon" aria-hidden="true">▣</span></span>
+        <span class="tool-card__copy"><strong>ju!HW</strong><small>提出物を管理・カレンダー連携</small></span>
+        <span class="tool-card__bottom"><span>ツールを開く</span><span class="tool-card__arrow" aria-hidden="true">↗</span></span>
+      </a>
+      </div>
     </section>
   </main>
   <aside id="tool-menu" class="tool-menu" aria-hidden="true">
@@ -79,45 +114,30 @@
       <button id="menu-close" class="tool-menu__close" type="button" aria-label="メニューを閉じる">×</button>
     </div>
     <nav class="tool-menu__nav" aria-label="アプリメニュー">
-      <a href="index.html">ju!tool ホーム</a>
+      <a href="index.html">ju!tools ホーム</a>
       <a href="jucount.html">ju!count</a>
       <a href="memo.html">ju!memo</a>
-      <a href="ju-reminder.html">ju!reminder</a>
-      <a class="tool-link tool-link--external" href="https://sirotumekuma.github.io/sirotume-lab/privacy.html" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a>
-      <a class="tool-link tool-link--external" href="https://sirotumekuma.github.io/sirotume-lab/terms.html" target="_blank" rel="noopener noreferrer">利用規約</a>
+      <a href="ju-remainder.html">ju!remainder</a>
+      <a href="ju-tools.html?app=study">ju!study</a>
+      <a href="ju-tools.html?app=card">ju!card</a>
+      <a href="ju-tools.html?app=board">ju!board</a>
+      <a href="ju-tools.html?app=mirror">ju!mirror</a>
+      <a href="ju-tools.html?app=qr">ju!qr</a>
+      <a href="ju-tools.html?app=todo">ju!todo</a>
+      <a href="ju-tools.html?app=hw">ju!HW</a>
+      <a class="tool-link" href="privacy.html">プライバシーポリシー</a>
+      <a class="tool-link" href="terms.html">利用規約</a>
       <a class="tool-link tool-link--external" href="https://sirotumekuma.github.io/sirotume-lab/" target="_blank" rel="noopener noreferrer">sirotume-lab 2026</a>
     </nav>
   </aside>
   <footer class="tool-footer">
     <nav class="tool-footer__nav" aria-label="サイト情報">
-      <a class="tool-link tool-link--footer tool-link--external" href="https://sirotumekuma.github.io/sirotume-lab/privacy.html" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a>
-      <a class="tool-link tool-link--footer tool-link--external" href="https://sirotumekuma.github.io/sirotume-lab/terms.html" target="_blank" rel="noopener noreferrer">利用規約</a>
+      <a class="tool-link tool-link--footer" href="privacy.html">プライバシーポリシー</a>
+      <a class="tool-link tool-link--footer" href="terms.html">利用規約</a>
       <a class="tool-link tool-link--footer tool-link--external" href="https://sirotumekuma.github.io/sirotume-lab/" target="_blank" rel="noopener noreferrer">sirotume-lab 2026</a>
     </nav>
   </footer>
   <script>
-    class LogoAnimation {
-      constructor(buttonSelector, svgSelector) {
-        this.button = document.querySelector(buttonSelector);
-        this.svg = document.querySelector(svgSelector);
-        this.lastAnimatedLetter = this.svg?.querySelector("[data-anim]");
-        this.playClass = "logo--running";
-        this.button?.addEventListener("click", () => this.replay());
-        this.lastAnimatedLetter?.addEventListener("animationend", () => this.stop());
-        this.replay();
-      }
-      replay() {
-        if (!this.button || this.button.disabled) return;
-        this.button.disabled = true;
-        this.svg.classList.remove(this.playClass);
-        requestAnimationFrame(() => this.svg.classList.add(this.playClass));
-      }
-      stop() {
-        this.button.disabled = false;
-        this.svg.classList.remove(this.playClass);
-      }
-    }
-    new LogoAnimation("#logo", "#logo .logo");
     const menuButton = document.querySelector("#menu-button");
     const menu = document.querySelector("#tool-menu");
     const menuClose = document.querySelector("#menu-close");
