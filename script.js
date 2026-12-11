@@ -45,7 +45,35 @@ const scheduleStorageKey = "ju-count-schedules";
 const groupStorageKey = "ju-count-schedule-groups";
 const taskStorageKey = "ju-count-tasks";
 const memoStorageKey = "ju-countool-memos";
-const reminderStorageKey = "ju-remainder-events";
+const reminderStorageKey = "ju-reminder-events";
+const legacyReminderKeys = ["ju-remainder-events", "ju-remoinder-events"];
+const reminderData = [];
+let canRemoveLegacyReminderKeys = true;
+[reminderStorageKey, ...legacyReminderKeys].forEach((key) => {
+  const raw = localStorage.getItem(key);
+  if (!raw) return;
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) reminderData.push(...parsed);
+    else {
+      console.warn("リマインダーデータの形式が正しくありません。");
+      if (key !== reminderStorageKey) canRemoveLegacyReminderKeys = false;
+    }
+  } catch (error) {
+    console.warn("旧リマインダーデータを読み込めませんでした。", error);
+    if (key !== reminderStorageKey) canRemoveLegacyReminderKeys = false;
+  }
+});
+if (reminderData.length) {
+  const reminderMap = new Map();
+  reminderData.forEach((item, index) => {
+    const key = item.id || `legacy-${index}`;
+    if (!reminderMap.has(key)) reminderMap.set(key, item);
+  });
+  const uniqueReminders = Array.from(reminderMap.values());
+  localStorage.setItem(reminderStorageKey, JSON.stringify(uniqueReminders));
+}
+if (canRemoveLegacyReminderKeys) legacyReminderKeys.forEach((key) => localStorage.removeItem(key));
 const scheduleModes = ["normal", "short", "test"];
 const BELL_COUNTDOWN_SECONDS = 41;
 const RAINBOW_SPEED_STORAGE_KEY = "ju-count-rainbow-speed";

@@ -6,6 +6,7 @@
   <meta name="description" content="ju!tools - 学校生活を支えるツール">
   <title>ju!tools</title>
   <link rel="stylesheet" href="jutools.css">
+  <link rel="stylesheet" href="tool-preferences.css">
 </head>
 <body>
   <main class="tool-home">
@@ -44,9 +45,9 @@
         <span><strong>ju!memo</strong><small>ちょっと便利なメモ</small></span>
         <span class="tool-card__arrow">→</span>
       </a>
-      <a class="tool-card tool-card--reminder" href="ju-remainder.html">
+      <a class="tool-card tool-card--reminder" href="ju-reminder.html">
         <span class="tool-card__icon">✓</span>
-        <span><strong>ju!remoinder</strong><small>予定とリマインダー</small></span>
+        <span><strong>ju!reminder</strong><small>予定・TODO・宿題をまとめて管理</small></span>
         <span class="tool-card__arrow">→</span>
       </a>
     </section>
@@ -60,7 +61,7 @@
       <a href="jutools.html">ju!tools ホーム</a>
       <a href="index.html">ju!count</a>
       <a href="memo.html">ju!memo</a>
-      <a href="ju-remainder.html">ju!remainder</a>
+      <a href="ju-reminder.html">ju!reminder</a>
     </nav>
   </aside>
   <script>
@@ -87,5 +88,6 @@
       if (event.key === "Escape") toggleMenu(false);
     });
   </script>
+  <script src="tool-preferences.js"></script>
 </body>
 </html>

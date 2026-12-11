@@ -19,8 +19,7 @@
     { id: "board", name: "ju!board", description: "文字を大きく表示して読み上げ。" },
     { id: "mirror", name: "ju!mirror", description: "カメラで自分を確認。映像は端末内だけで表示。" },
     { id: "qr", name: "ju!qr", description: "文字やURLからQRコードを端末内で作成。" },
-    { id: "todo", name: "ju!todo", description: "日々のタスクを整理し、課題にも連携。" },
-    { id: "hw", name: "ju!HW", description: "課題を管理し、ju!countや予定表と連携。" }
+    { id: "reminder", name: "ju!reminder", description: "予定・TODO・宿題を一つの一覧で管理。" }
   ];
 
   function escapeHtml(value) {
@@ -112,7 +111,7 @@
       </header>
       <section class="ju-app-grid" aria-label="ju!toolsのアプリ">
         ${tools.map((tool) => `
-          <a class="ju-app-link" href="ju-tools.html?app=${tool.id}">
+          <a class="ju-app-link" href="${tool.id === "reminder" ? "ju-reminder.html" : `ju-tools.html?app=${tool.id}`}">
             <div><strong>${tool.name}</strong><small>${escapeHtml(tool.description)}</small></div>
             <span>ツールを開く ↗</span>
           </a>`).join("")}
@@ -680,7 +679,7 @@
       <section class="ju-app-panel">
         <h2>タスク一覧</h2>
         <ul id="todo-list" class="ju-list"></ul>
-        <p class="ju-app-footer-note">提出日を設定して「ju!HWへ登録」を選ぶと、ju!countとju!remainderにも課題・予定として反映されます。</p>
+        <p class="ju-app-footer-note">提出日を設定して「ju!HWへ登録」を選ぶと、ju!countとju!reminderにも課題・予定として反映されます。</p>
       </section>`);
 
     function renderList() {
@@ -742,7 +741,7 @@
             task.homeworkTaskId = homeworkTask.id;
           }
           writeValue(keys.todoTasks, tasks);
-          showStatus("ju!HWに登録しました。ju!countとju!remainderにも反映されます。");
+          showStatus("ju!HWに登録しました。ju!countとju!reminderにも反映されます。");
         } else if (button.dataset.todoAction === "delete") {
           tasks = tasks.filter((item) => item.id !== task.id);
         }
@@ -756,7 +755,7 @@
   function renderHomework() {
     let tasks = readArray(keys.countTasks);
     let completed = readArray(keys.completedHomework);
-    setPage("ju!HW", "提出物を管理します。ju!countの課題とju!remainderの予定表に同期し、カレンダー用ICSも出力できます。", `
+    setPage("ju!HW", "提出物を管理します。ju!countの課題とju!reminderの予定表に同期し、カレンダー用ICSも出力できます。", `
       <section class="ju-app-panel">
         <h2>課題を追加</h2>
         <form id="hw-form" class="ju-form">
@@ -771,7 +770,7 @@
       </section>
       <section class="ju-app-panel">
         <div class="ju-app-heading">
-          <div><h2>未完了の課題</h2><p>ju!count・ju!remainderと共有されます。</p></div>
+          <div><h2>未完了の課題</h2><p>ju!count・ju!reminderと共有されます。</p></div>
           <button id="hw-export-ics" class="ju-button" type="button">カレンダー用ICSを出力</button>
         </div>
         <ul id="hw-list" class="ju-list"></ul>
@@ -812,7 +811,7 @@
         writeValue(keys.countTasks, tasks);
         renderList();
         event.currentTarget.reset();
-        showStatus("課題を保存しました。ju!countとju!remainderにも反映されます。");
+        showStatus("課題を保存しました。ju!countとju!reminderにも反映されます。");
       });
     });
     root.querySelector("#hw-list").addEventListener("click", (event) => {
@@ -914,6 +913,10 @@
   }
 
   const app = new URLSearchParams(window.location.search).get("app");
+  if (app === "reminder" || app === "todo" || app === "hw") {
+    window.location.replace("ju-reminder.html");
+    return;
+  }
   const renderers = {
     study: renderStudy,
     card: renderCards,

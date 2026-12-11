@@ -2,10 +2,493 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="refresh" content="0;url=ju-remainder.html">
-  <title>ju!remainder</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ju!reminder</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="alternate icon" type="image/png" href="jutools.png">
+  <link rel="stylesheet" href="jutools.css">
+  <link rel="stylesheet" href="tool-preferences.css">
 </head>
 <body>
-  <p>スペルミスしちゃった★<a href="ju-remainder.html">ju!remainderを開く</a></p>
+  <main class="tool-home">
+    <header class="tool-header">
+      <span class="tool-header__label">ju!tools</span>
+      <div class="tool-header__actions">
+        <select class="language-select" data-language-selector aria-label="表示言語">
+          <option value="ja">日本語</option><option value="en">English</option><option value="zh">中文</option>
+        </select>
+        <button id="reminder-theme" class="tool-theme-button" type="button" aria-label="ダークモードに切り替え">◐</button>
+        <button id="reminder-menu-button" class="tool-menu-button" type="button" aria-label="メニューを開く" aria-expanded="false">☰</button>
+      </div>
+    </header>
+    <section class="reminder-page" aria-labelledby="reminder-title">
+      <div class="reminder-heading">
+        <div>
+          <p class="tagline">PLAN YOUR DAY</p>
+          <h1 id="reminder-title">ju!reminder</h1>
+        </div>
+        <button id="reminder-add" class="reminder-add-button" type="button">＋ 追加</button>
+      </div>
+      <div class="reminder-layout">
+      <section class="calendar-card" aria-label="カレンダー">
+        <div class="calendar-toolbar">
+          <button id="calendar-prev" class="calendar-nav" type="button" aria-label="前の月">‹</button>
+          <h2 id="calendar-title"></h2>
+          <button id="calendar-next" class="calendar-nav" type="button" aria-label="次の月">›</button>
+          <button id="calendar-today" class="calendar-today" type="button">今日</button>
+        </div>
+        <div class="calendar-weekdays" aria-hidden="true">
+          <span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
+        </div>
+        <div id="calendar-grid" class="calendar-grid"></div>
+      </section>
+      <section class="reminder-agenda">
+        <div class="reminder-section-heading">
+          <h2>予定・TODO・宿題</h2>
+          <span id="agenda-count"></span>
+        </div>
+        <div class="agenda-toolbar">
+          <button id="reminder-export-ics" class="calendar-today" type="button">カレンダー用ICSを出力</button>
+          <label class="agenda-filter-label">種類
+            <select id="agenda-filter" class="agenda-filter">
+              <option value="all">すべて</option>
+              <option value="reminder">予定</option>
+              <option value="todo">TODO</option>
+              <option value="homework">宿題</option>
+            </select>
+          </label>
+        </div>
+        <div id="agenda-list" class="agenda-list"></div>
+        <p id="reminder-status" class="reminder-status" role="status"></p>
+      </section>
+      </div>
+    </section>
+  </main>
+  <div id="reminder-dialog" class="reminder-dialog-backdrop" hidden>
+    <section class="reminder-dialog" role="dialog" aria-modal="true" aria-labelledby="reminder-dialog-title">
+      <div class="reminder-dialog-header">
+        <div>
+          <p class="tagline">NEW REMINDER</p>
+          <h2 id="reminder-dialog-title">予定を追加</h2>
+        </div>
+        <button id="reminder-dialog-close" class="tool-menu__close" type="button" aria-label="予定追加を閉じる">×</button>
+      </div>
+      <form id="reminder-form" class="reminder-form">
+        <label>種類
+          <select id="reminder-type">
+            <option value="reminder">予定</option>
+            <option value="todo">TODO</option>
+            <option value="homework">宿題</option>
+          </select>
+        </label>
+        <label>内容<input id="reminder-name" type="text" maxlength="120" placeholder="例：数学の宿題" required></label>
+        <label>日付<input id="reminder-date" type="date" required></label>
+        <label id="reminder-time-label">時刻（任意）<input id="reminder-time" type="time"></label>
+        <label>メモ<textarea id="reminder-note" rows="3" maxlength="300" placeholder="場所や持ち物など"></textarea></label>
+        <button class="reminder-submit" type="submit">保存する</button>
+      </form>
+    </section>
+  </div>
+  <aside id="reminder-menu" class="tool-menu" aria-hidden="true">
+    <div class="tool-menu__header">
+      <strong>メニュー</strong>
+      <button id="reminder-menu-close" class="tool-menu__close" type="button" aria-label="メニューを閉じる">×</button>
+    </div>
+    <nav class="tool-menu__nav" aria-label="アプリメニュー">
+      <a href="index.html">ju!tools ホーム</a>
+      <a href="jucount.html">ju!count</a>
+      <a href="memo.html">ju!memo</a>
+      <a href="ju-reminder.html">ju!reminder</a>
+      <a href="ju-tools.html?app=study">ju!study</a>
+      <a href="ju-tools.html?app=card">ju!card</a>
+      <a href="ju-tools.html?app=board">ju!board</a>
+      <a href="ju-tools.html?app=mirror">ju!mirror</a>
+      <a href="ju-tools.html?app=qr">ju!qr</a>
+      <a href="privacy.html">プライバシーポリシー</a>
+      <a href="terms.html">利用規約</a>
+      <a data-confirm-external href="https://sirotumekuma.github.io/sirotume-lab/" target="_blank" rel="noopener noreferrer">sirotume-lab 2026</a>
+    </nav>
+  </aside>
+  <script>
+    const reminderKey = "ju-reminder-events";
+    const legacyReminderKeys = ["ju-remainder-events", "ju-remoinder-events"];
+    const storedReminderValues = [];
+    let canRemoveLegacyReminderKeys = true;
+    [reminderKey, ...legacyReminderKeys].forEach((key) => {
+      const raw = localStorage.getItem(key);
+      if (!raw) return;
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) storedReminderValues.push(...parsed);
+        else {
+          console.warn("リマインダーデータの形式が正しくありません。");
+          if (key !== reminderKey) canRemoveLegacyReminderKeys = false;
+        }
+      } catch (error) {
+        console.warn("旧リマインダーデータを読み込めませんでした。", error);
+        if (key !== reminderKey) canRemoveLegacyReminderKeys = false;
+      }
+    });
+    if (storedReminderValues.length) {
+      const reminderMap = new Map();
+      storedReminderValues.forEach((item, index) => {
+        const key = item.id || `legacy-${index}`;
+        if (!reminderMap.has(key)) reminderMap.set(key, item);
+      });
+      const uniqueReminders = Array.from(reminderMap.values());
+      localStorage.setItem(reminderKey, JSON.stringify(uniqueReminders));
+    }
+    if (canRemoveLegacyReminderKeys) legacyReminderKeys.forEach((key) => localStorage.removeItem(key));
+    const countTasksKey = "ju-count-tasks";
+    const todoTasksKey = "ju-todo-items";
+    const completedHomeworkKey = "ju-hw-completed";
+    const calendarGrid = document.querySelector("#calendar-grid");
+    const calendarTitle = document.querySelector("#calendar-title");
+    const agendaList = document.querySelector("#agenda-list");
+    const agendaCount = document.querySelector("#agenda-count");
+    const reminderDialog = document.querySelector("#reminder-dialog");
+    const reminderForm = document.querySelector("#reminder-form");
+    const reminderDate = document.querySelector("#reminder-date");
+    const reminderName = document.querySelector("#reminder-name");
+    const reminderType = document.querySelector("#reminder-type");
+    const reminderTime = document.querySelector("#reminder-time");
+    const reminderNote = document.querySelector("#reminder-note");
+    const reminderTimeLabel = document.querySelector("#reminder-time-label");
+    const agendaFilter = document.querySelector("#agenda-filter");
+    let displayedMonth = new Date();
+    displayedMonth.setDate(1);
+    const pad = (value) => String(value).padStart(2, "0");
+    const dateKey = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+    const escapeReminder = (value) => String(value).replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character]));
+    const readReminders = () => {
+      try {
+        const events = JSON.parse(localStorage.getItem(reminderKey) || "[]");
+        return Array.isArray(events) ? events : [];
+      } catch (error) {
+        console.warn("リマインダーを読み込めませんでした。", error);
+        return [];
+      }
+    };
+    const writeReminders = (events) => localStorage.setItem(reminderKey, JSON.stringify(events));
+    const readArray = (key) => {
+      const value = JSON.parse(localStorage.getItem(key) || "[]");
+      if (!Array.isArray(value)) throw new TypeError(`${key} の保存形式が正しくありません。`);
+      return value;
+    };
+    const writeArray = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+    const readPlannerEntries = () => {
+      const reminders = readReminders()
+        .filter((event) => !event.sourceTaskId)
+        .map((event) => ({ id: event.id, kind: "reminder", title: event.name, date: event.date || "", time: event.time || "", note: event.note || "" }));
+      const todos = readArray(todoTasksKey)
+        .map((task) => ({ id: task.id, kind: "todo", title: task.title || "", date: task.dueDate || "", note: task.note || "", done: Boolean(task.done), homeworkTaskId: task.homeworkTaskId || "" }));
+      const homework = readArray(countTasksKey)
+        .map((task) => ({ id: task.id, kind: "homework", title: task.name || "", date: task.date || "", note: task.details || "" }));
+      const completed = readArray(completedHomeworkKey)
+        .map((task) => ({ id: task.id, kind: "homework", title: task.name || "", date: task.date || "", note: task.details || "", done: true }));
+      return [...reminders, ...todos, ...homework, ...completed];
+    };
+    function syncCountTasksToReminders() {
+      let tasks;
+      try {
+        tasks = JSON.parse(localStorage.getItem(countTasksKey) || "[]");
+        if (!Array.isArray(tasks)) throw new TypeError("課題データの形式が正しくありません。");
+      } catch (error) {
+        console.warn("ju!countの課題を読み込めませんでした。", error);
+        return;
+      }
+      let tasksChanged = false;
+      tasks.forEach((task) => {
+        if (!task.id) {
+          task.id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+          tasksChanged = true;
+        }
+      });
+      if (tasksChanged) localStorage.setItem(countTasksKey, JSON.stringify(tasks));
+
+      const taskIds = new Set(tasks.map((task) => task.id));
+      const reminders = readReminders().filter((event) => !event.sourceTaskId || taskIds.has(event.sourceTaskId));
+      tasks.forEach((task) => {
+        const reminder = {
+          id: `ju-count-task-${task.id}`,
+          sourceTaskId: task.id,
+          name: task.name,
+          date: task.date,
+          time: "",
+          note: task.details || ""
+        };
+        const existingIndex = reminders.findIndex((event) => event.sourceTaskId === task.id);
+        if (existingIndex >= 0) reminders[existingIndex] = reminder;
+        else reminders.push(reminder);
+      });
+      writeReminders(reminders);
+    }
+    function openReminderDialog(selectedDate = dateKey(new Date()), selectedType = "reminder") {
+      reminderDate.value = selectedDate;
+      reminderType.value = selectedType;
+      updateReminderType();
+      reminderDialog.hidden = false;
+      reminderName.focus();
+    }
+    function updateReminderType() {
+      const isReminder = reminderType.value === "reminder";
+      reminderDate.required = isReminder || reminderType.value === "homework";
+      reminderTimeLabel.hidden = !isReminder;
+      reminderNote.maxLength = reminderType.value === "homework" ? 500 : 300;
+    }
+    function closeReminderDialog() {
+      reminderDialog.hidden = true;
+      reminderForm.reset();
+    }
+    function renderCalendar() {
+      const year = displayedMonth.getFullYear();
+      const month = displayedMonth.getMonth();
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const todayKey = dateKey(new Date());
+      const entries = readPlannerEntries().filter((entry) => !entry.done);
+      calendarTitle.textContent = `${year}年 ${month + 1}月`;
+      calendarGrid.innerHTML = Array.from({ length: firstDay + daysInMonth }, (_, index) => {
+        if (index < firstDay) return '<span class="calendar-day calendar-day--empty" aria-hidden="true"></span>';
+        const day = index - firstDay + 1;
+        const key = `${year}-${pad(month + 1)}-${pad(day)}`;
+        const dayEvents = entries.filter((entry) => entry.date === key);
+        return `<button class="calendar-day${key === todayKey ? " is-today" : ""}${dayEvents.length ? " has-events" : ""}" type="button" data-date="${key}"><span>${day}</span>${dayEvents.slice(0, 2).map((entry) => `<small>${escapeReminder(entry.title)}</small>`).join("")}${dayEvents.length > 2 ? `<small>+${dayEvents.length - 2}件</small>` : ""}</button>`;
+      }).join("");
+    }
+    function renderAgenda() {
+      const linkedTodoIds = new Set(readArray(countTasksKey).map((task) => task.sourceTodoId).filter(Boolean));
+      const entries = readPlannerEntries()
+        .filter((entry) => agendaFilter.value === "all" || entry.kind === agendaFilter.value)
+        .sort((a, b) => Number(Boolean(a.done)) - Number(Boolean(b.done)) || `${a.date || "9999"}${a.time || ""}`.localeCompare(`${b.date || "9999"}${b.time || ""}`));
+      agendaCount.textContent = `${entries.length}件`;
+      agendaList.innerHTML = entries.length ? entries.map((entry) => {
+        const date = entry.date ? entry.date.replace(/-/g, ".") : "日付なし";
+        const typeLabel = { reminder: "予定", todo: "TODO", homework: "宿題" }[entry.kind];
+        const actions = entry.done && entry.kind === "homework"
+          ? '<span class="agenda-item__done">完了</span>'
+          : entry.kind === "todo"
+            ? `${entry.date && !entry.done && !entry.homeworkTaskId && !linkedTodoIds.has(entry.id) ? `<button type="button" data-planner-action="create-homework" data-entry-id="${escapeReminder(entry.id)}">宿題へ登録</button>` : ""}<button type="button" data-planner-action="toggle-todo" data-entry-id="${escapeReminder(entry.id)}">${entry.done ? "未完了に戻す" : "完了"}</button><button type="button" data-planner-action="delete-todo" data-entry-id="${escapeReminder(entry.id)}">削除</button>`
+            : entry.kind === "homework"
+              ? `<button type="button" data-planner-action="complete-homework" data-entry-id="${escapeReminder(entry.id)}">完了</button><button type="button" data-planner-action="delete-homework" data-entry-id="${escapeReminder(entry.id)}">削除</button>`
+              : `<button type="button" data-planner-action="delete-reminder" data-entry-id="${escapeReminder(entry.id)}">削除</button>`;
+        return `<article class="agenda-item${entry.done ? " is-done" : ""}"><time>${date}${entry.time ? ` ${escapeReminder(entry.time)}` : ""}</time><div><span class="agenda-item__type">${typeLabel}</span><strong>${escapeReminder(entry.title)}</strong>${entry.note ? `<p>${escapeReminder(entry.note)}</p>` : ""}</div><div class="agenda-item__actions">${actions}</div></article>`;
+      }).join("") : '<p class="agenda-empty">項目はまだありません。追加ボタンから予定・TODO・宿題を登録できます。</p>';
+    }
+    function renderReminders() {
+      renderCalendar();
+      renderAgenda();
+    }
+    document.querySelector("#calendar-prev").addEventListener("click", () => {
+      displayedMonth.setMonth(displayedMonth.getMonth() - 1);
+      renderCalendar();
+    });
+    document.querySelector("#calendar-next").addEventListener("click", () => {
+      displayedMonth.setMonth(displayedMonth.getMonth() + 1);
+      renderCalendar();
+    });
+    document.querySelector("#calendar-today").addEventListener("click", () => {
+      displayedMonth = new Date();
+      displayedMonth.setDate(1);
+      renderCalendar();
+    });
+    calendarGrid.addEventListener("click", (event) => {
+      const dayButton = event.target.closest("[data-date]");
+      if (dayButton) openReminderDialog(dayButton.dataset.date);
+    });
+    reminderType.addEventListener("change", updateReminderType);
+    agendaFilter.addEventListener("change", renderAgenda);
+    document.querySelector("#reminder-add").addEventListener("click", () => openReminderDialog());
+    document.querySelector("#reminder-dialog-close").addEventListener("click", closeReminderDialog);
+    reminderDialog.addEventListener("click", (event) => {
+      if (event.target === reminderDialog) closeReminderDialog();
+    });
+    reminderForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const type = reminderType.value;
+      const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const title = reminderName.value.trim();
+      const date = reminderDate.value;
+      const note = reminderNote.value.trim();
+      if (type === "reminder") {
+        const reminders = readReminders();
+        reminders.push({ id, name: title, date, time: reminderTime.value, note });
+        writeReminders(reminders);
+      } else if (type === "todo") {
+        const todos = readArray(todoTasksKey);
+        todos.push({ id, title, dueDate: date, note, done: false, createdAt: new Date().toISOString() });
+        writeArray(todoTasksKey, todos);
+      } else {
+        const homework = readArray(countTasksKey);
+        homework.push({ id, name: title, date, details: note });
+        writeArray(countTasksKey, homework);
+        syncCountTasksToReminders();
+      }
+      closeReminderDialog();
+      if (date) {
+        displayedMonth = new Date(`${date}T00:00:00`);
+        displayedMonth.setDate(1);
+      }
+      document.querySelector("#reminder-status").textContent = "保存しました。";
+      document.querySelector("#reminder-status").dataset.error = "false";
+      renderReminders();
+    });
+    document.querySelector("#reminder-export-ics").addEventListener("click", () => {
+      const eligible = readArray(countTasksKey).filter((task) => /^\d{4}-\d{2}-\d{2}$/.test(task.date || ""));
+      if (!eligible.length) {
+        const status = document.querySelector("#reminder-status");
+        status.textContent = "提出日が設定された宿題がありません。";
+        status.dataset.error = "true";
+        return;
+      }
+      const escapeIcs = (value) => String(value || "")
+        .replace(/\\/g, "\\\\")
+        .replace(/\r?\n/g, "\\n")
+        .replace(/,/g, "\\,")
+        .replace(/;/g, "\\;");
+      const foldIcsLine = (line) => {
+        const segments = [];
+        let current = "";
+        let bytes = 0;
+        for (const character of line) {
+          const point = character.codePointAt(0);
+          const size = point <= 0x7f ? 1 : point <= 0x7ff ? 2 : point <= 0xffff ? 3 : 4;
+          if (bytes + size > 75) {
+            segments.push(current);
+            current = ` ${character}`;
+            bytes = size + 1;
+          } else {
+            current += character;
+            bytes += size;
+          }
+        }
+        segments.push(current);
+        return segments.join("\r\n");
+      };
+      const events = eligible.map((task) => {
+        const start = task.date.replace(/-/g, "");
+        const [year, month, day] = task.date.split("-").map(Number);
+        const nextDay = new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10).replace(/-/g, "");
+        return [
+          "BEGIN:VEVENT",
+          `UID:${escapeIcs(task.id)}@ju-tools`,
+          `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "")}`,
+          `DTSTART;VALUE=DATE:${start}`,
+          `DTEND;VALUE=DATE:${nextDay}`,
+          `SUMMARY:${escapeIcs(task.name)}`,
+          task.details ? `DESCRIPTION:${escapeIcs(task.details)}` : "",
+          "END:VEVENT"
+        ].filter(Boolean).join("\r\n");
+      });
+      const content = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ju!tools//ju!reminder//JA", "CALSCALE:GREGORIAN", ...events, "END:VCALENDAR"]
+        .join("\r\n")
+        .split("\r\n")
+        .map(foldIcsLine)
+        .join("\r\n");
+      const blob = new Blob([content], { type: "text/calendar;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "ju-reminder-homework.ics";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const status = document.querySelector("#reminder-status");
+      status.textContent = "ICSファイルを出力しました。";
+      status.dataset.error = "false";
+    });
+    agendaList.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-planner-action]");
+      if (!button) return;
+      const { plannerAction, entryId } = button.dataset;
+      if (plannerAction === "delete-reminder") {
+        writeReminders(readReminders().filter((item) => item.id !== entryId));
+      } else if (plannerAction === "create-homework") {
+        const todos = readArray(todoTasksKey);
+        const todo = todos.find((item) => item.id === entryId);
+        if (todo && todo.dueDate) {
+          const homework = readArray(countTasksKey);
+          let linkedHomework = homework.find((item) => item.sourceTodoId === todo.id);
+          if (!linkedHomework) {
+            linkedHomework = { id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, name: todo.title, date: todo.dueDate, details: todo.note || "", sourceTodoId: todo.id };
+            homework.push(linkedHomework);
+            writeArray(countTasksKey, homework);
+          }
+          todo.homeworkTaskId = linkedHomework.id;
+          writeArray(todoTasksKey, todos);
+          syncCountTasksToReminders();
+          document.querySelector("#reminder-status").textContent = "宿題として登録しました。";
+          document.querySelector("#reminder-status").dataset.error = "false";
+        }
+      } else if (plannerAction === "toggle-todo") {
+        const todos = readArray(todoTasksKey);
+        const todo = todos.find((item) => item.id === entryId);
+        if (todo) {
+          todo.done = !todo.done;
+          writeArray(todoTasksKey, todos);
+        }
+      } else if (plannerAction === "delete-todo") {
+        writeArray(todoTasksKey, readArray(todoTasksKey).filter((item) => item.id !== entryId));
+      } else if (plannerAction === "complete-homework" || plannerAction === "delete-homework") {
+        const homework = readArray(countTasksKey);
+        const task = homework.find((item) => item.id === entryId);
+        if (task) {
+          writeArray(countTasksKey, homework.filter((item) => item.id !== entryId));
+          if (plannerAction === "complete-homework") {
+            const completed = readArray(completedHomeworkKey);
+            completed.push({ ...task, completedAt: new Date().toISOString() });
+            writeArray(completedHomeworkKey, completed);
+          }
+          if (task.sourceTodoId) {
+            const todos = readArray(todoTasksKey);
+            const todo = todos.find((item) => item.id === task.sourceTodoId);
+            if (todo) {
+              if (plannerAction === "complete-homework") todo.done = true;
+              else todo.homeworkTaskId = "";
+              writeArray(todoTasksKey, todos);
+            }
+          }
+          syncCountTasksToReminders();
+        }
+      }
+      renderReminders();
+    });
+    window.addEventListener("storage", (event) => {
+      if ([countTasksKey, todoTasksKey, completedHomeworkKey, reminderKey].includes(event.key)) {
+        if (event.key === countTasksKey) syncCountTasksToReminders();
+        renderReminders();
+      }
+    });
+    const reminderTheme = document.querySelector("#reminder-theme");
+    const reminderDark = localStorage.getItem("ju-tools-dark-mode") === "true";
+    document.body.classList.toggle("dark-mode", reminderDark);
+    reminderTheme.addEventListener("click", () => {
+      const enabled = !document.body.classList.contains("dark-mode");
+      document.body.classList.toggle("dark-mode", enabled);
+      localStorage.setItem("ju-tools-dark-mode", String(enabled));
+    });
+    const reminderMenuButton = document.querySelector("#reminder-menu-button");
+    const reminderMenu = document.querySelector("#reminder-menu");
+    const reminderMenuClose = document.querySelector("#reminder-menu-close");
+    const toggleReminderMenu = (open) => {
+      reminderMenu.classList.toggle("is-open", open);
+      reminderMenu.setAttribute("aria-hidden", String(!open));
+      reminderMenuButton.setAttribute("aria-expanded", String(open));
+      if (open) reminderMenuClose.focus();
+    };
+    reminderMenuButton.addEventListener("click", () => toggleReminderMenu(true));
+    reminderMenuClose.addEventListener("click", () => toggleReminderMenu(false));
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") toggleReminderMenu(false);
+      if (event.key === "Escape" && !reminderDialog.hidden) closeReminderDialog();
+    });
+    syncCountTasksToReminders();
+    updateReminderType();
+    renderReminders();
+  </script>
+  <script src="external-link-confirm.js"></script>
+  <script src="maintenance.js"></script>
+  <script src="i18n.js"></script>
 </body>
 </html>
