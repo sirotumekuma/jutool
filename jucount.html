@@ -4,9 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="校時表に合わせて現在の時限と残り時間を表示する、ju!count。">
+  <meta name="theme-color" content="#e8590c">
   <title>ju!count</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="alternate icon" type="image/png" href="jutools.png">
+  <link rel="manifest" href="ju-tools.webmanifest">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -41,6 +43,8 @@
         <div id="progress-bar" class="progress-bar"></div>
       </div>
       <p id="next-period" class="next-period"></p>
+      <p id="lesson-context" class="lesson-context"></p>
+      <button id="clock-fullscreen-toggle" class="clock-fullscreen-toggle" type="button" aria-pressed="false">時計を全画面表示</button>
     </section>
 
     <section class="tasks-card" aria-labelledby="tasks-title">
@@ -76,6 +80,9 @@
       <a href="ju-tools.html?app=board">ju!board</a>
       <a href="ju-tools.html?app=mirror">ju!mirror</a>
       <a href="ju-tools.html?app=qr">ju!qr</a>
+      <a href="ju-tools.html?app=time">ju!time</a>
+      <a href="ju-tools.html?app=attendance">ju!attendance</a>
+      <a href="ju-tools.html?app=calc">ju!calc</a>
       <a href="privacy.html">プライバシーポリシー</a>
       <a href="terms.html">利用規約</a>
       <a data-confirm-external href="https://sirotumekuma.github.io/sirotume-lab/" target="_blank" rel="noopener noreferrer">sirotume-lab 2026</a>
@@ -145,6 +152,7 @@
             </div>
             <div class="schedule-csv-tools">
               <button id="schedule-csv-import-button" class="secondary-button" type="button">CSVから時間割を追加</button>
+              <button id="count-schedule-share" class="secondary-button" type="button">この校時表を共有</button>
               <input id="schedule-csv-file" type="file" accept=".csv,text/csv" hidden>
               <p>「校時,名称,開始時刻,終了時刻」の列を含むCSVに対応します。校時は normal / short / test または通常校時 / 短縮校時 / テスト校時で指定してください。</p>
             </div>
@@ -191,6 +199,12 @@
         <strong>授業終了のクラッカー</strong>
         <p class="cracker-setting-description">授業終了時に表示するクラッカーの量を設定できます。</p>
         <button id="cracker-settings-open" class="schedule-view-button" type="button">クラッカー設定・プレビュー</button>
+      </div>
+      <div class="setting-group">
+        <strong>残り1分の通知</strong>
+        <p>時限の終了1分前にブラウザー通知を表示します。ju!countを開いている間に通知されます。</p>
+        <button id="countdown-notification-toggle" class="schedule-view-button" type="button"></button>
+        <p id="countdown-notification-status" class="setting-message" role="status"></p>
       </div>
       <button id="show-schedule-button" class="schedule-view-button" type="button">本日の校時を表示</button>
       <section id="schedule-panel" class="schedule-panel" hidden>
@@ -270,5 +284,7 @@
   <script src="external-link-confirm.js"></script>
   <script src="maintenance.js"></script>
   <script src="i18n.js"></script>
+  <script src="ju-tools-ui.js"></script>
+  <script src="ju-tools-pwa.js"></script>
 </body>
 </html>

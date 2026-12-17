@@ -1,0 +1,26 @@
+{
+  "id": "./index.html",
+  "name": "ju!tools",
+  "short_name": "ju!tools",
+  "description": "学校生活を支えるツール",
+  "lang": "ja",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f3ed",
+  "theme_color": "#e8590c",
+  "icons": [
+    {
+      "src": "./jutools-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./jutools-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

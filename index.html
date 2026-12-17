@@ -4,9 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="ju!tools - 学校生活を支えるツール">
+  <meta name="theme-color" content="#e8590c">
   <title>ju!tools</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="alternate icon" type="image/png" href="jutools.png">
+  <link rel="manifest" href="ju-tools.webmanifest">
   <link rel="stylesheet" href="jutools.css">
   <link rel="stylesheet" href="tool-preferences.css">
 </head>
@@ -22,8 +24,24 @@
         <button id="menu-button" class="tool-menu-button" type="button" aria-label="メニューを開く" aria-expanded="false">☰</button>
       </div>
     </header>
+    <section class="home-dashboard" aria-labelledby="home-dashboard-title">
+      <div class="home-dashboard__heading"><div><p class="home-dashboard__eyebrow">TODAY / SCHOOL DASHBOARD</p><h1 id="home-dashboard-title">今日のダッシュボード</h1></div><a href="ju-tools.html?app=time">時間割を編集 ↗</a></div>
+      <div class="home-dashboard__grid">
+        <article class="home-dashboard__card home-dashboard__lesson"><span>次の授業まで</span><strong id="home-next-lesson">時間割を読み込み中</strong><small id="home-next-lesson-detail"></small></article>
+        <article class="home-dashboard__card"><span>今日のタスク</span><ul id="home-today-tasks" class="home-dashboard__list"></ul><a href="ju-reminder.html">タスクを管理 ↗</a></article>
+        <article class="home-dashboard__card"><span>ピン留めメモ</span><div id="home-pinned-memos" class="home-dashboard__pinned"></div><a href="memo.html">メモを開く ↗</a></article>
+        <article class="home-dashboard__card home-dashboard__countdown"><span>カスタムカウントダウン</span><strong id="home-custom-countdown">目標日を設定してください</strong>
+          <form id="home-countdown-form" class="home-countdown-form">
+            <label>名前<input id="home-countdown-label" type="text" maxlength="60" placeholder="例：文化祭まで"></label>
+            <label>日時<input id="home-countdown-date" type="datetime-local" required></label>
+            <button type="submit">保存</button><button id="home-countdown-clear" type="button">解除</button>
+          </form>
+        </article>
+      </div>
+      <p id="home-dashboard-status" class="home-dashboard__status" role="status"></p>
+    </section>
     <section class="logo-hero" aria-label="ju!tools">
-      <p class="logo-hero__kicker">学生のためのツール集 <span>01 — 08</span></p>
+      <p class="logo-hero__kicker">学生のためのツール集 <span>01 — 11</span></p>
       <div class="logo-hero__main">
         <div class="logo-hero__brand">
           <div class="logo-mark">
@@ -59,41 +77,67 @@
       <a class="tool-card tool-card--count" href="jucount.html">
         <span class="tool-card__topline"><span class="tool-card__number">01 / 時間</span><span class="tool-card__icon" aria-hidden="true">◷</span></span>
         <span class="tool-card__copy"><strong>ju!count</strong><small>校時表とカウントダウン</small></span>
+        <span class="tool-card__tags"><span>残り時間</span><span>通知</span></span>
         <span class="tool-card__bottom"><span>ツールを開く</span><span class="tool-card__arrow" aria-hidden="true">↗</span></span>
       </a>
       <a class="tool-card tool-card--memo" href="memo.html">
         <span class="tool-card__topline"><span class="tool-card__number">02 / メモ</span><span class="tool-card__icon" aria-hidden="true">▱</span></span>
         <span class="tool-card__copy"><strong>ju!memo</strong><small>ちょっと便利なメモ</small></span>
+        <span class="tool-card__tags"><span>手書き</span><span>ピン留め</span></span>
         <span class="tool-card__bottom"><span>ツールを開く</span><span class="tool-card__arrow" aria-hidden="true">↗</span></span>
       </a>
       <a class="tool-card tool-card--reminder" href="ju-reminder.html">
         <span class="tool-card__topline"><span class="tool-card__number">03 / 予定</span><span class="tool-card__icon" aria-hidden="true">✓</span></span>
         <span class="tool-card__copy"><strong>ju!reminder</strong><small>予定・TODO・宿題をまとめて管理</small></span>
+        <span class="tool-card__tags"><span>繰り返し</span><span>カレンダー</span></span>
         <span class="tool-card__bottom"><span>ツールを開く</span><span class="tool-card__arrow" aria-hidden="true">↗</span></span>
       </a>
       <a class="tool-card tool-card--study" href="ju-tools.html?app=study">
         <span class="tool-card__topline"><span class="tool-card__number">04 / 学習</span><span class="tool-card__icon" aria-hidden="true">◴</span></span>
         <span class="tool-card__copy"><strong>ju!study</strong><small>ポモドーロタイマー</small></span>
+        <span class="tool-card__tags"><span>集中記録</span><span>タスク連携</span></span>
         <span class="tool-card__bottom"><span>ツールを開く</span><span class="tool-card__arrow" aria-hidden="true">↗</span></span>
       </a>
       <a class="tool-card tool-card--card" href="ju-tools.html?app=card">
         <span class="tool-card__topline"><span class="tool-card__number">05 / 復習</span><span class="tool-card__icon" aria-hidden="true">▤</span></span>
         <span class="tool-card__copy"><strong>ju!card</strong><small>フラッシュカード</small></span>
+        <span class="tool-card__tags"><span>反復学習</span></span>
         <span class="tool-card__bottom"><span>ツールを開く</span><span class="tool-card__arrow" aria-hidden="true">↗</span></span>
       </a>
       <a class="tool-card tool-card--board" href="ju-tools.html?app=board">
         <span class="tool-card__topline"><span class="tool-card__number">06 / 表示</span><span class="tool-card__icon" aria-hidden="true">Aa</span></span>
         <span class="tool-card__copy"><strong>ju!board</strong><small>文字を大きく表示・読み上げ</small></span>
+        <span class="tool-card__tags"><span>全画面</span><span>読み上げ</span></span>
         <span class="tool-card__bottom"><span>ツールを開く</span><span class="tool-card__arrow" aria-hidden="true">↗</span></span>
       </a>
       <a class="tool-card tool-card--mirror" href="ju-tools.html?app=mirror">
         <span class="tool-card__topline"><span class="tool-card__number">07 / カメラ</span><span class="tool-card__icon" aria-hidden="true">◉</span></span>
         <span class="tool-card__copy"><strong>ju!mirror</strong><small>カメラで自分を確認</small></span>
+        <span class="tool-card__tags"><span>端末内表示</span><span>暗所チェック</span></span>
         <span class="tool-card__bottom"><span>ツールを開く</span><span class="tool-card__arrow" aria-hidden="true">↗</span></span>
       </a>
       <a class="tool-card tool-card--qr" href="ju-tools.html?app=qr">
         <span class="tool-card__topline"><span class="tool-card__number">08 / 共有</span><span class="tool-card__icon" aria-hidden="true">▦</span></span>
         <span class="tool-card__copy"><strong>ju!qr</strong><small>QRコードを作成</small></span>
+        <span class="tool-card__tags"><span>端末内生成</span><span>SVG保存</span></span>
+        <span class="tool-card__bottom"><span>ツールを開く</span><span class="tool-card__arrow" aria-hidden="true">↗</span></span>
+      </a>
+      <a class="tool-card tool-card--time" href="ju-tools.html?app=time">
+        <span class="tool-card__topline"><span class="tool-card__number">09 / 時間割</span><span class="tool-card__icon" aria-hidden="true">▦</span></span>
+        <span class="tool-card__copy"><strong>ju!time</strong><small>曜日ごとの授業予定表</small></span>
+        <span class="tool-card__tags"><span>教室・持ち物</span><span>共有</span></span>
+        <span class="tool-card__bottom"><span>ツールを開く</span><span class="tool-card__arrow" aria-hidden="true">↗</span></span>
+      </a>
+      <a class="tool-card tool-card--calc" href="ju-tools.html?app=calc">
+        <span class="tool-card__topline"><span class="tool-card__number">10 / 計算</span><span class="tool-card__icon" aria-hidden="true">＋</span></span>
+        <span class="tool-card__copy"><strong>ju!calc</strong><small>電卓・テスト分析・レポート支援</small></span>
+        <span class="tool-card__tags"><span>割り勘</span><span>原稿用紙</span></span>
+        <span class="tool-card__bottom"><span>ツールを開く</span><span class="tool-card__arrow" aria-hidden="true">↗</span></span>
+      </a>
+      <a class="tool-card tool-card--attendance" href="ju-tools.html?app=attendance">
+        <span class="tool-card__topline"><span class="tool-card__number">11 / 出席</span><span class="tool-card__icon" aria-hidden="true">✓</span></span>
+        <span class="tool-card__copy"><strong>ju!attendance</strong><small>出席率と残り欠席回数を記録</small></span>
+        <span class="tool-card__tags"><span>ワンタップ記録</span><span>科目別</span></span>
         <span class="tool-card__bottom"><span>ツールを開く</span><span class="tool-card__arrow" aria-hidden="true">↗</span></span>
       </a>
       </div>
@@ -114,6 +158,9 @@
       <a href="ju-tools.html?app=board">ju!board</a>
       <a href="ju-tools.html?app=mirror">ju!mirror</a>
       <a href="ju-tools.html?app=qr">ju!qr</a>
+      <a href="ju-tools.html?app=time">ju!time</a>
+      <a href="ju-tools.html?app=attendance">ju!attendance</a>
+      <a href="ju-tools.html?app=calc">ju!calc</a>
       <a class="tool-link" href="privacy.html">プライバシーポリシー</a>
       <a class="tool-link" href="terms.html">利用規約</a>
       <a class="tool-link tool-link--external" href="https://sirotumekuma.github.io/sirotume-lab/" target="_blank" rel="noopener noreferrer">sirotume-lab 2026</a>
@@ -131,12 +178,18 @@
     const menu = document.querySelector("#tool-menu");
     const menuClose = document.querySelector("#menu-close");
     const themeButton = document.querySelector("#tool-theme-button");
-    const savedTheme = localStorage.getItem("ju-tools-dark-mode") === "true";
-    document.body.classList.toggle("dark-mode", savedTheme);
+    const applyTheme = (theme) => {
+      document.body.classList.toggle("dark-mode", theme === "dark");
+      document.body.classList.toggle("sepia-mode", theme === "sepia");
+      localStorage.setItem("ju-tools-theme", theme);
+      localStorage.setItem("ju-tools-dark-mode", String(theme === "dark"));
+      themeButton.setAttribute("aria-label", `テーマ: ${theme === "light" ? "ライト" : theme === "dark" ? "ダーク" : "セピア"}（切替）`);
+    };
+    const storedTheme = localStorage.getItem("ju-tools-theme") || (localStorage.getItem("ju-tools-dark-mode") === "true" ? "dark" : "light");
+    applyTheme(["light", "dark", "sepia"].includes(storedTheme) ? storedTheme : "light");
     themeButton.addEventListener("click", () => {
-      const enabled = !document.body.classList.contains("dark-mode");
-      document.body.classList.toggle("dark-mode", enabled);
-      localStorage.setItem("ju-tools-dark-mode", String(enabled));
+      const current = localStorage.getItem("ju-tools-theme") || "light";
+      applyTheme(current === "light" ? "dark" : current === "dark" ? "sepia" : "light");
     });
     const toggleMenu = (open) => {
       menu.classList.toggle("is-open", open);
@@ -154,5 +207,8 @@
   <script src="maintenance.js"></script>
   <script src="i18n.js"></script>
   <script src="tool-preferences.js"></script>
+  <script src="ju-tools-ui.js"></script>
+  <script src="ju-tools-home.js"></script>
+  <script src="ju-tools-pwa.js"></script>
 </body>
 </html>

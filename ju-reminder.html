@@ -3,9 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e8590c">
   <title>ju!reminder</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="alternate icon" type="image/png" href="jutools.png">
+  <link rel="manifest" href="ju-tools.webmanifest">
   <link rel="stylesheet" href="jutools.css">
   <link rel="stylesheet" href="tool-preferences.css">
 </head>
@@ -49,6 +51,7 @@
         </div>
         <div class="agenda-toolbar">
           <button id="reminder-export-ics" class="calendar-today" type="button">カレンダー用ICSを出力</button>
+          <button id="reminder-notification-toggle" class="calendar-today" type="button">予定通知を有効化</button>
           <label class="agenda-filter-label">種類
             <select id="agenda-filter" class="agenda-filter">
               <option value="all">すべて</option>
@@ -85,6 +88,19 @@
         <label>日付<input id="reminder-date" type="date" required></label>
         <label id="reminder-time-label">時刻（任意）<input id="reminder-time" type="time"></label>
         <label>メモ<textarea id="reminder-note" rows="3" maxlength="300" placeholder="場所や持ち物など"></textarea></label>
+        <div id="reminder-repeat-controls" class="reminder-repeat-controls">
+          <label>繰り返し
+            <select id="reminder-repeat">
+              <option value="none">繰り返さない</option>
+              <option value="daily">毎日</option>
+              <option value="weekly">毎週</option>
+              <option value="monthly">毎月</option>
+            </select>
+          </label>
+          <label>作成する回数（初回を含む）
+            <input id="reminder-repeat-count" type="number" min="2" max="30" value="4">
+          </label>
+        </div>
         <button class="reminder-submit" type="submit">保存する</button>
       </form>
     </section>
@@ -104,6 +120,9 @@
       <a href="ju-tools.html?app=board">ju!board</a>
       <a href="ju-tools.html?app=mirror">ju!mirror</a>
       <a href="ju-tools.html?app=qr">ju!qr</a>
+      <a href="ju-tools.html?app=time">ju!time</a>
+      <a href="ju-tools.html?app=attendance">ju!attendance</a>
+      <a href="ju-tools.html?app=calc">ju!calc</a>
       <a href="privacy.html">プライバシーポリシー</a>
       <a href="terms.html">利用規約</a>
       <a data-confirm-external href="https://sirotumekuma.github.io/sirotume-lab/" target="_blank" rel="noopener noreferrer">sirotume-lab 2026</a>
@@ -150,16 +169,37 @@
     const reminderForm = document.querySelector("#reminder-form");
     const reminderDate = document.querySelector("#reminder-date");
     const reminderName = document.querySelector("#reminder-name");
+    const reminderDialogTitle = document.querySelector("#reminder-dialog-title");
+    const reminderSubmit = reminderForm.querySelector(".reminder-submit");
     const reminderType = document.querySelector("#reminder-type");
     const reminderTime = document.querySelector("#reminder-time");
     const reminderNote = document.querySelector("#reminder-note");
     const reminderTimeLabel = document.querySelector("#reminder-time-label");
+    const reminderRepeatControls = document.querySelector("#reminder-repeat-controls");
+    const reminderRepeat = document.querySelector("#reminder-repeat");
+    const reminderRepeatCount = document.querySelector("#reminder-repeat-count");
     const agendaFilter = document.querySelector("#agenda-filter");
     let displayedMonth = new Date();
     displayedMonth.setDate(1);
+    let editingReminderId = "";
+    let reminderDialogMode = "create";
     const pad = (value) => String(value).padStart(2, "0");
     const dateKey = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
     const escapeReminder = (value) => String(value).replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character]));
+    const newReminderId = () => `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    function shiftReminderDate(value, frequency, occurrence) {
+      const [year, month, day] = value.split("-").map(Number);
+      if (frequency === "monthly") {
+        const targetMonth = month - 1 + occurrence;
+        const targetYear = year + Math.floor(targetMonth / 12);
+        const normalizedMonth = targetMonth % 12;
+        const lastDay = new Date(targetYear, normalizedMonth + 1, 0).getDate();
+        return dateKey(new Date(targetYear, normalizedMonth, Math.min(day, lastDay)));
+      }
+      const date = new Date(year, month - 1, day);
+      date.setDate(date.getDate() + occurrence * (frequency === "weekly" ? 7 : 1));
+      return dateKey(date);
+    }
     const readReminders = () => {
       try {
         const events = JSON.parse(localStorage.getItem(reminderKey) || "[]");
@@ -223,9 +263,21 @@
       });
       writeReminders(reminders);
     }
-    function openReminderDialog(selectedDate = dateKey(new Date()), selectedType = "reminder") {
-      reminderDate.value = selectedDate;
+    function openReminderDialog(selectedDate = dateKey(new Date()), selectedType = "reminder", options = {}) {
+      const { entry, mode = "create", repeat = "none" } = options;
+      reminderForm.reset();
+      reminderDialogMode = mode;
+      editingReminderId = mode === "move" && entry ? entry.id : "";
+      reminderDate.value = entry ? entry.date || selectedDate : selectedDate;
       reminderType.value = selectedType;
+      reminderName.value = entry ? entry.name || entry.title || "" : "";
+      reminderTime.value = entry ? entry.time || "" : "";
+      reminderNote.value = entry ? entry.note || "" : "";
+      reminderRepeat.value = repeat;
+      reminderRepeatCount.value = "4";
+      reminderDialogTitle.textContent = mode === "move" ? "予定を移動・編集" : mode === "duplicate" ? "予定を複製" : mode === "repeat" ? "予定を繰り返し作成" : "予定を追加";
+      reminderSubmit.textContent = mode === "move" ? "変更を保存" : mode === "create" ? "保存する" : "作成する";
+      reminderRepeatControls.hidden = mode === "move" || selectedType !== "reminder";
       updateReminderType();
       reminderDialog.hidden = false;
       reminderName.focus();
@@ -235,10 +287,17 @@
       reminderDate.required = isReminder || reminderType.value === "homework";
       reminderTimeLabel.hidden = !isReminder;
       reminderNote.maxLength = reminderType.value === "homework" ? 500 : 300;
+      reminderRepeatControls.hidden = !isReminder || Boolean(editingReminderId);
+      reminderRepeatCount.required = isReminder && reminderRepeat.value !== "none" && !editingReminderId;
     }
     function closeReminderDialog() {
       reminderDialog.hidden = true;
       reminderForm.reset();
+      editingReminderId = "";
+      reminderDialogMode = "create";
+      reminderDialogTitle.textContent = "予定を追加";
+      reminderSubmit.textContent = "保存する";
+      reminderRepeatControls.hidden = false;
     }
     function renderCalendar() {
       const year = displayedMonth.getFullYear();
@@ -271,7 +330,7 @@
             ? `${entry.date && !entry.done && !entry.homeworkTaskId && !linkedTodoIds.has(entry.id) ? `<button type="button" data-planner-action="create-homework" data-entry-id="${escapeReminder(entry.id)}">宿題へ登録</button>` : ""}<button type="button" data-planner-action="toggle-todo" data-entry-id="${escapeReminder(entry.id)}">${entry.done ? "未完了に戻す" : "完了"}</button><button type="button" data-planner-action="delete-todo" data-entry-id="${escapeReminder(entry.id)}">削除</button>`
             : entry.kind === "homework"
               ? `<button type="button" data-planner-action="complete-homework" data-entry-id="${escapeReminder(entry.id)}">完了</button><button type="button" data-planner-action="delete-homework" data-entry-id="${escapeReminder(entry.id)}">削除</button>`
-              : `<button type="button" data-planner-action="delete-reminder" data-entry-id="${escapeReminder(entry.id)}">削除</button>`;
+              : `<button type="button" data-planner-action="move-reminder" data-entry-id="${escapeReminder(entry.id)}">移動</button><button type="button" data-planner-action="duplicate-reminder" data-entry-id="${escapeReminder(entry.id)}">複製</button><button type="button" data-planner-action="repeat-reminder" data-entry-id="${escapeReminder(entry.id)}">繰り返し</button><button type="button" data-planner-action="delete-reminder" data-entry-id="${escapeReminder(entry.id)}">削除</button>`;
         return `<article class="agenda-item${entry.done ? " is-done" : ""}"><time>${date}${entry.time ? ` ${escapeReminder(entry.time)}` : ""}</time><div><span class="agenda-item__type">${typeLabel}</span><strong>${escapeReminder(entry.title)}</strong>${entry.note ? `<p>${escapeReminder(entry.note)}</p>` : ""}</div><div class="agenda-item__actions">${actions}</div></article>`;
       }).join("") : '<p class="agenda-empty">項目はまだありません。追加ボタンから予定・TODO・宿題を登録できます。</p>';
     }
@@ -297,6 +356,10 @@
       if (dayButton) openReminderDialog(dayButton.dataset.date);
     });
     reminderType.addEventListener("change", updateReminderType);
+    reminderRepeat.addEventListener("change", () => {
+      updateReminderType();
+      if (reminderDialogMode === "create") reminderSubmit.textContent = reminderRepeat.value === "none" ? "保存する" : "作成する";
+    });
     agendaFilter.addEventListener("change", renderAgenda);
     document.querySelector("#reminder-add").addEventListener("click", () => openReminderDialog());
     document.querySelector("#reminder-dialog-close").addEventListener("click", closeReminderDialog);
@@ -306,21 +369,51 @@
     reminderForm.addEventListener("submit", (event) => {
       event.preventDefault();
       const type = reminderType.value;
-      const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
       const title = reminderName.value.trim();
       const date = reminderDate.value;
       const note = reminderNote.value.trim();
+      const wasEditing = Boolean(editingReminderId);
+      const submittedMode = reminderDialogMode;
+      const frequency = reminderRepeat.value;
+      const occurrenceCount = frequency === "none" ? 1 : Number(reminderRepeatCount.value);
+      if (submittedMode === "repeat" && frequency === "none") {
+        const status = document.querySelector("#reminder-status");
+        status.textContent = "繰り返し間隔を選択してください。";
+        status.dataset.error = "true";
+        return;
+      }
+      const firstOccurrence = submittedMode === "repeat" ? 1 : 0;
+      const createdCount = occurrenceCount - firstOccurrence;
       if (type === "reminder") {
         const reminders = readReminders();
-        reminders.push({ id, name: title, date, time: reminderTime.value, note });
+        if (editingReminderId) {
+          const index = reminders.findIndex((item) => item.id === editingReminderId);
+          if (index < 0) {
+            const status = document.querySelector("#reminder-status");
+            status.textContent = "予定が見つかりません。画面を更新してからもう一度お試しください。";
+            status.dataset.error = "true";
+            return;
+          }
+          reminders[index] = { ...reminders[index], name: title, date, time: reminderTime.value, note };
+        } else {
+          for (let occurrence = firstOccurrence; occurrence < occurrenceCount; occurrence += 1) {
+            reminders.push({
+              id: newReminderId(),
+              name: title,
+              date: frequency === "none" ? date : shiftReminderDate(date, frequency, occurrence),
+              time: reminderTime.value,
+              note
+            });
+          }
+        }
         writeReminders(reminders);
       } else if (type === "todo") {
         const todos = readArray(todoTasksKey);
-        todos.push({ id, title, dueDate: date, note, done: false, createdAt: new Date().toISOString() });
+        todos.push({ id: newReminderId(), title, dueDate: date, note, done: false, createdAt: new Date().toISOString() });
         writeArray(todoTasksKey, todos);
       } else {
         const homework = readArray(countTasksKey);
-        homework.push({ id, name: title, date, details: note });
+        homework.push({ id: newReminderId(), name: title, date, details: note });
         writeArray(countTasksKey, homework);
         syncCountTasksToReminders();
       }
@@ -329,7 +422,13 @@
         displayedMonth = new Date(`${date}T00:00:00`);
         displayedMonth.setDate(1);
       }
-      document.querySelector("#reminder-status").textContent = "保存しました。";
+      document.querySelector("#reminder-status").textContent = wasEditing
+        ? "予定を変更しました。"
+        : type === "reminder" && frequency !== "none"
+          ? `${createdCount}件の予定を作成しました。`
+          : submittedMode === "duplicate"
+            ? "予定を複製しました。"
+          : "保存しました。";
       document.querySelector("#reminder-status").dataset.error = "false";
       renderReminders();
     });
@@ -402,7 +501,17 @@
       const button = event.target.closest("[data-planner-action]");
       if (!button) return;
       const { plannerAction, entryId } = button.dataset;
-      if (plannerAction === "delete-reminder") {
+      if (["move-reminder", "duplicate-reminder", "repeat-reminder"].includes(plannerAction)) {
+        const entry = readReminders().find((item) => item.id === entryId && !item.sourceTaskId);
+        if (!entry) return;
+        const mode = plannerAction === "move-reminder" ? "move" : plannerAction === "duplicate-reminder" ? "duplicate" : "repeat";
+        openReminderDialog(entry.date || dateKey(new Date()), "reminder", {
+          entry,
+          mode,
+          repeat: mode === "repeat" ? "weekly" : "none"
+        });
+        return;
+      } else if (plannerAction === "delete-reminder") {
         writeReminders(readReminders().filter((item) => item.id !== entryId));
       } else if (plannerAction === "create-homework") {
         const todos = readArray(todoTasksKey);
@@ -461,12 +570,17 @@
       }
     });
     const reminderTheme = document.querySelector("#reminder-theme");
-    const reminderDark = localStorage.getItem("ju-tools-dark-mode") === "true";
-    document.body.classList.toggle("dark-mode", reminderDark);
+    const applyReminderTheme = (theme) => {
+      document.body.classList.toggle("dark-mode", theme === "dark");
+      document.body.classList.toggle("sepia-mode", theme === "sepia");
+      localStorage.setItem("ju-tools-theme", theme);
+      localStorage.setItem("ju-tools-dark-mode", String(theme === "dark"));
+    };
+    const storedReminderTheme = localStorage.getItem("ju-tools-theme") || (localStorage.getItem("ju-tools-dark-mode") === "true" ? "dark" : "light");
+    applyReminderTheme(["light", "dark", "sepia"].includes(storedReminderTheme) ? storedReminderTheme : "light");
     reminderTheme.addEventListener("click", () => {
-      const enabled = !document.body.classList.contains("dark-mode");
-      document.body.classList.toggle("dark-mode", enabled);
-      localStorage.setItem("ju-tools-dark-mode", String(enabled));
+      const current = localStorage.getItem("ju-tools-theme") || "light";
+      applyReminderTheme(current === "light" ? "dark" : current === "dark" ? "sepia" : "light");
     });
     const reminderMenuButton = document.querySelector("#reminder-menu-button");
     const reminderMenu = document.querySelector("#reminder-menu");
@@ -483,12 +597,82 @@
       if (event.key === "Escape") toggleReminderMenu(false);
       if (event.key === "Escape" && !reminderDialog.hidden) closeReminderDialog();
     });
+    const reminderNotificationButton = document.querySelector("#reminder-notification-toggle");
+    const reminderNotificationsKey = "ju-reminder-notifications";
+    const notifiedRemindersKey = "ju-reminder-notified";
+    let reminderNotificationsEnabled = localStorage.getItem(reminderNotificationsKey) === "true";
+    function updateReminderNotificationButton() {
+      reminderNotificationButton.textContent = reminderNotificationsEnabled ? "予定通知を無効化" : "予定通知を有効化";
+      reminderNotificationButton.setAttribute("aria-pressed", String(reminderNotificationsEnabled));
+    }
+    reminderNotificationButton.addEventListener("click", async () => {
+      if (reminderNotificationsEnabled) {
+        reminderNotificationsEnabled = false;
+        localStorage.setItem(reminderNotificationsKey, "false");
+        updateReminderNotificationButton();
+        return;
+      }
+      if (!("Notification" in window)) {
+        document.querySelector("#reminder-status").textContent = "このブラウザーは通知に対応していません。";
+        return;
+      }
+      try {
+        const permission = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+        if (permission === "granted") {
+          reminderNotificationsEnabled = true;
+          localStorage.setItem(reminderNotificationsKey, "true");
+          document.querySelector("#reminder-status").textContent = "予定通知を有効にしました。ページを開いている間に通知します。";
+        } else {
+          document.querySelector("#reminder-status").textContent = "通知が許可されていません。ブラウザー設定を確認してください。";
+        }
+      } catch (error) {
+        console.error("予定通知を有効にできませんでした。", error);
+        document.querySelector("#reminder-status").textContent = `通知設定に失敗しました: ${error.message || error}`;
+      }
+      updateReminderNotificationButton();
+    });
+    function checkReminderNotifications() {
+      if (!reminderNotificationsEnabled || !("Notification" in window) || Notification.permission !== "granted") return;
+      const now = new Date();
+      const nowKey = dateKey(now);
+      const nowSeconds = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+      const notified = JSON.parse(localStorage.getItem(notifiedRemindersKey) || "[]");
+      const recent = notified.filter((key) => key.startsWith(`${nowKey}-`));
+      readPlannerEntries().forEach((entry) => {
+        if (entry.kind !== "reminder" || entry.date !== nowKey || !/^\d{2}:\d{2}$/.test(entry.time)) return;
+        const [hour, minute] = entry.time.split(":").map(Number);
+        const scheduled = hour * 3600 + minute * 60;
+        const key = `${nowKey}-${entry.id}`;
+        if (nowSeconds < scheduled || nowSeconds >= scheduled + 60 || recent.includes(key)) return;
+        recent.push(key);
+        const message = `${entry.title}の予定時刻です。`;
+        const notify = typeof window.juToolsNotify === "function"
+          ? window.juToolsNotify("ju!reminder", message)
+          : Promise.resolve(new Notification("ju!reminder", { body: message, silent: localStorage.getItem("ju-tools-quiet-mode") === "true" }));
+        notify.catch((error) => {
+          console.error("予定通知を表示できませんでした。", error);
+          document.querySelector("#reminder-status").textContent = "予定通知を表示できませんでした。ブラウザー設定を確認してください。";
+        });
+      });
+      localStorage.setItem(notifiedRemindersKey, JSON.stringify(recent));
+    }
+    updateReminderNotificationButton();
     syncCountTasksToReminders();
     updateReminderType();
     renderReminders();
+    window.setInterval(() => {
+      try {
+        checkReminderNotifications();
+      } catch (error) {
+        console.error("予定通知を確認できませんでした。", error);
+        document.querySelector("#reminder-status").textContent = `予定通知を確認できませんでした: ${error.message || error}`;
+      }
+    }, 15000);
   </script>
   <script src="external-link-confirm.js"></script>
   <script src="maintenance.js"></script>
   <script src="i18n.js"></script>
+  <script src="ju-tools-ui.js"></script>
+  <script src="ju-tools-pwa.js"></script>
 </body>
 </html>

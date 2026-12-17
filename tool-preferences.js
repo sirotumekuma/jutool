@@ -145,6 +145,7 @@
   }
 
   function importBackup(text) {
+    if (text.length > 20 * 1024 * 1024) throw new RangeError("バックアップファイルは20MB以下にしてください。");
     const backup = JSON.parse(text);
     if (!backup || backup.format !== backupFormat || backup.version !== 1 || !backup.data || typeof backup.data !== "object" || Array.isArray(backup.data)) {
       throw new TypeError("対応していないバックアップ形式です。");

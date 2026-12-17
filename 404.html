@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>404 ページが見つかりません | ju!tools</title>
+<meta name="robots" content="noindex">
+<style>
+  :root {
+    --x: 50vw; --y: 45vh; --r: clamp(120px, 20vmax, 260px);
+    --accent: #e8590c; --accent-dark: #bd4708;
+    --wall: #f7f3ed; --night: #14110f; --text: #f5eee7; --muted: #b8a99d; --border: #40332b;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    height: 100vh; height: 100dvh; overflow: hidden;
+    display: grid; place-items: center; padding-bottom: 14vh;
+    background: var(--wall); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans JP", sans-serif;
+    -webkit-font-smoothing: antialiased; touch-action: none;
+  }
+  h1 { font-size: clamp(7rem, 34vw, 22rem); font-weight: 800; letter-spacing: -.055em; line-height: 1; color: var(--accent); user-select: none; }
+  .dark {
+    position: fixed; inset: 0; pointer-events: none;
+    background: radial-gradient(circle var(--r) at var(--x) var(--y),
+      transparent 0%, transparent 60%, rgba(20,17,15,.8) 85%, var(--night) 100%);
+  }
+  header, footer {
+    position: fixed; left: 12px; right: 12px; margin: 0 auto; max-width: 760px;
+    background: rgba(33,27,23,.94); border: 1px solid var(--border);
+  }
+  header { top: max(12px, env(safe-area-inset-top)); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 14px; border-radius: 14px; }
+  header a { font-weight: 800; color: inherit; text-decoration: none; }
+  button { background: none; border: 0; color: var(--muted); font: inherit; font-size: .75rem; padding: 6px 8px; border-radius: 9px; cursor: pointer; }
+  button[aria-pressed="true"] { color: var(--text); background: var(--border); }
+  footer { bottom: max(12px, env(safe-area-inset-bottom)); text-align: center; padding: 18px 14px; border-radius: 24px; font-size: .84rem; line-height: 1.7; }
+  #home { display: inline-block; margin-top: 10px; padding: 10px 24px; border-radius: 10px; background: var(--accent-dark); color: #fff; font-weight: 700; text-decoration: none; }
+  nav { margin-top: 10px; font-size: .75rem; }
+  nav a { display: inline-block; padding: 3px 8px; color: var(--muted); text-decoration: none; }
+  nav a:hover { color: var(--accent); }
+  a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+  <header>
+    <a href="./index.html">ju!tools</a>
+    <div role="group" aria-label="表示言語">
+      <button type="button" data-lang="ja">日本語</button>
+      <button type="button" data-lang="en">English</button>
+      <button type="button" data-lang="zh">中文</button>
+    </div>
+  </header>
+  <h1 id="num">404</h1>
+  <div class="dark" aria-hidden="true"></div>
+  <footer>
+    <p id="msg">ページが見つかりません。移動または削除された可能性があります。</p>
+    <a id="home" href="./index.html">ju!tools ホームへ戻る</a>
+    <nav aria-label="ツール">
+      <a href="./jucount.html">ju!count</a>
+      <a href="./memo.html">ju!memo</a>
+      <a href="./ju-reminder.html">ju!reminder</a>
+      <a href="./ju-tools.html?app=study">ju!study</a>
+      <a href="./ju-tools.html?app=card">ju!card</a>
+      <a href="./ju-tools.html?app=board">ju!board</a>
+      <a href="./ju-tools.html?app=mirror">ju!mirror</a>
+      <a href="./ju-tools.html?app=qr">ju!qr</a>
+      <a href="./ju-tools.html?app=time">ju!time</a>
+      <a href="./ju-tools.html?app=calc">ju!calc</a>
+      <a href="./ju-tools.html?app=attendance">ju!attendance</a>
+    </nav>
+  </footer>
+
+<script>
+  const text = {
+    ja: ['ページが見つかりません。移動または削除された可能性があります。', 'ju!tools ホームへ戻る', 'ページが見つかりません'],
+    en: ['Page not found. It may have been moved or deleted.', 'Back to ju!tools home', 'Page not found'],
+    zh: ['找不到页面。它可能已被移动或删除。', '返回 ju!tools 首页', '找不到页面']
+  };
+  function setLang(l) {
+    const [msg, home, title] = text[l];
+    document.getElementById('msg').textContent = msg;
+    document.getElementById('home').textContent = home;
+    document.title = `404 ${title} | ju!tools`;
+    document.documentElement.lang = l === 'zh' ? 'zh-CN' : l;
+    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === l));
+  }
+  document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => setLang(b.dataset.lang));
+  const nl = navigator.language.slice(0, 2);
+  setLang(text[nl] ? nl : 'en');
+
+  const root = document.documentElement.style;
+  const num = document.getElementById('num');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let x = innerWidth / 2, y = innerHeight * .45;
+  let tx = x, ty = y, moved = false;
+
+  function aim(e) { moved = true; tx = e.clientX; ty = e.clientY; }
+  addEventListener('pointermove', aim);
+  addEventListener('pointerdown', aim);
+
+  function frame(t) {
+    if (!moved && !still) {
+      tx = innerWidth * (.5 + .3 * Math.sin(t / 1400));
+      ty = innerHeight * (.45 + .08 * Math.sin(t / 900));
+    }
+    const ease = still ? 1 : .12;
+    x += (tx - x) * ease;
+    y += (ty - y) * ease;
+    root.setProperty('--x', x + 'px');
+    root.setProperty('--y', y + 'px');
+
+    const dx = (innerWidth / 2 - x) / 18;
+    const dy = (innerHeight / 2 - y) / 18;
+    num.style.textShadow = `${dx}px ${dy}px 6px rgba(75,43,22,.25)`;
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+</script>
+</body>
+</html>

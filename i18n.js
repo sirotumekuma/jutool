@@ -150,6 +150,31 @@
     ["予定・リマインダー", "Plans and reminders", "计划与提醒"],
     ["宿題", "Homework", "作业"],
     ["TODO", "TODO", "待办事项"],
+    ["移動", "Move", "移动"],
+    ["複製", "Duplicate", "复制"],
+    ["繰り返し", "Repeat", "重复"],
+    ["繰り返さない", "Does not repeat", "不重复"],
+    ["毎日", "Every day", "每天"],
+    ["毎週", "Every week", "每周"],
+    ["毎月", "Every month", "每月"],
+    ["作成する回数（初回を含む）", "Number of occurrences (including first)", "重复次数（包含首次）"],
+    ["予定を移動・編集", "Move or edit reminder", "移动或编辑提醒"],
+    ["予定を複製", "Duplicate reminder", "复制提醒"],
+    ["予定を繰り返し作成", "Create recurring reminders", "创建重复提醒"],
+    ["変更を保存", "Save changes", "保存更改"],
+    ["作成する", "Create", "创建"],
+    ["予定を変更しました。", "Reminder updated.", "提醒已更新。"],
+    ["予定を複製しました。", "Reminder duplicated.", "提醒已复制。"],
+    ["予定が見つかりません。画面を更新してからもう一度お試しください。", "Reminder not found. Refresh the page and try again.", "未找到提醒。请刷新页面后重试。"],
+    ["繰り返し間隔を選択してください。", "Select a repeat interval.", "请选择重复间隔。"],
+    ["予定を作成しました。", "Reminders created.", "提醒已创建。"],
+    ["残り1分の通知", "One-minute notification", "剩余一分钟通知"],
+    ["時限の終了1分前にブラウザー通知を表示します。ju!countを開いている間に通知されます。", "Show a browser notification one minute before a period ends. ju!count must be open.", "在课时结束前一分钟显示浏览器通知。需要保持 ju!count 打开。"],
+    ["通知を無効化", "Disable notifications", "停用通知"],
+    ["残り1分の通知を無効にしました。", "One-minute notifications disabled.", "剩余一分钟通知已停用。"],
+    ["残り1分の通知を有効にしました。", "One-minute notifications enabled.", "剩余一分钟通知已启用。"],
+    ["通知は有効になりませんでした。", "Notifications were not enabled.", "未能启用通知。"],
+    ["通知を表示できませんでした。ブラウザーの設定を確認してください。", "Could not show a notification. Check your browser settings.", "无法显示通知。请检查浏览器设置。"],
     ["＋ 追加", "＋ Add", "＋ 添加"],
     ["お気に入り", "Favorites", "收藏"],
     ["ピン留め", "Pinned", "置顶"],
@@ -299,6 +324,12 @@
     ["文字を大きく表示して読み上げ。", "Display large text and read it aloud.", "放大文字并朗读。"],
     ["カメラで自分を確認。映像は端末内だけで表示。", "Check yourself with the camera. Video stays on your device.", "通过相机查看自己。视频仅显示在设备本地。"],
     ["文字やURLからQRコードを端末内で作成。", "Create QR codes from text or URLs on your device.", "在设备本地根据文字或网址生成二维码。"],
+    ["曜日ごとの授業予定表を登録・管理。", "Add and manage weekly class schedules.", "添加和管理每周课程表。"],
+    ["電卓、テスト分析、レポート作成を支援。", "Calculator, test analysis, and report-writing tools.", "计算器、考试分析和报告写作工具。"],
+    ["09 / 時間割", "09 / Timetable", "09 / 课程表"],
+    ["10 / 計算", "10 / Calculator", "10 / 计算"],
+    ["曜日ごとの授業予定表", "Weekly class timetable", "每周课程表"],
+    ["電卓・テスト分析・レポート支援", "Calculator, test analysis, and report tools", "计算器、考试分析和报告工具"],
     ["日々のタスクを整理し、課題にも連携。", "Organize daily tasks and link them to homework.", "整理日常任务并关联作业。"],
     ["課題を管理し、ju!countや予定表と連携。", "Manage homework and sync it with ju!count and your calendar.", "管理作业并与 ju!count 和日历同步。"],
     ["ju!tools - 学校生活ツール", "ju!tools - School life tools", "ju!tools - 校园生活工具"],
@@ -307,8 +338,86 @@
     ["ju!board - ju!tools", "ju!board - ju!tools", "ju!board - ju!tools"],
     ["ju!mirror - ju!tools", "ju!mirror - ju!tools", "ju!mirror - ju!tools"],
     ["ju!qr - ju!tools", "ju!qr - ju!tools", "ju!qr - ju!tools"],
+    ["ju!time - ju!tools", "ju!time - ju!tools", "ju!time - ju!tools"],
+    ["ju!calc - ju!tools", "ju!calc - ju!tools", "ju!calc - ju!tools"],
+    ["ju!time", "ju!time", "ju!time"],
+    ["ju!calc", "ju!calc", "ju!calc"],
     ["ju!todo - ju!tools", "ju!todo - ju!tools", "ju!todo - ju!tools"],
     ["ju!HW - ju!tools", "ju!HW - ju!tools", "ju!HW - ju!tools"],
+    ["曜日ごとの授業を登録し、時間割を見やすく管理します。", "Add lessons by weekday and manage your timetable.", "按星期登记课程并管理课表。"],
+    ["授業を登録", "Add a class", "添加课程"],
+    ["曜日", "Weekday", "星期"],
+    ["日曜日", "Sunday", "星期日"],
+    ["月曜日", "Monday", "星期一"],
+    ["火曜日", "Tuesday", "星期二"],
+    ["水曜日", "Wednesday", "星期三"],
+    ["木曜日", "Thursday", "星期四"],
+    ["金曜日", "Friday", "星期五"],
+    ["土曜日", "Saturday", "星期六"],
+    ["授業名", "Class name", "课程名称"],
+    ["教室・場所（任意）", "Room or location (optional)", "教室或地点（可选）"],
+    ["例：数学", "e.g. Mathematics", "例如：数学"],
+    ["例：3年1組", "e.g. Class 3-1", "例如：三年一班"],
+    ["授業を追加", "Add class", "添加课程"],
+    ["編集をキャンセル", "Cancel editing", "取消编辑"],
+    ["編集", "Edit", "编辑"],
+    ["授業はまだ登録されていません。", "No classes have been added yet.", "尚未添加课程。"],
+    ["予定表はこのブラウザー内に保存されます。", "The timetable is saved in this browser.", "课表保存在此浏览器中。"],
+    ["授業名と時刻を確認してください。終了時刻は開始時刻より後にしてください。", "Check the class name and times. The end time must be after the start time.", "请检查课程名称和时间。结束时间必须晚于开始时间。"],
+    ["同じ曜日の授業時間が重なっています。", "This class overlaps another class on the same weekday.", "同一天的课程时间有重叠。"],
+    ["授業を更新しました。", "Class updated.", "课程已更新。"],
+    ["授業を登録しました。", "Class added.", "课程已添加。"],
+    ["授業を削除しました。", "Class deleted.", "课程已删除。"],
+    ["授業が見つかりません。", "Class not found.", "未找到课程。"],
+    ["計算、テストの振り返り、レポート作成をまとめて支援します。", "Tools for calculations, test review, and report writing.", "提供计算、考试复盘和报告写作工具。"],
+    ["電卓", "Calculator", "计算器"],
+    ["一文字削除", "Delete one character", "删除一个字符"],
+    ["計算式を確認してください。", "Check the expression.", "请检查算式。"],
+    ["括弧の対応を確認してください。", "Check the parentheses.", "请检查括号是否匹配。"],
+    ["0では割れません。", "Cannot divide by zero.", "不能除以零。"],
+    ["テストの記録", "Test records", "考试记录"],
+    ["教科・テスト名", "Subject or test name", "科目或考试名称"],
+    ["例：数学 中間テスト", "e.g. Math midterm", "例如：数学期中考试"],
+    ["実施日", "Test date", "考试日期"],
+    ["得点", "Score", "得分"],
+    ["満点", "Maximum score", "满分"],
+    ["テストを記録", "Save test", "记录考试"],
+    ["テスト記録はまだありません。", "No test records yet.", "尚无考试记录。"],
+    ["テストの分析", "Test analysis", "考试分析"],
+    ["テストを記録すると、平均や教科ごとの結果を確認できます。", "Record tests to see your average and subject results.", "记录考试后即可查看平均分和各科结果。"],
+    ["記録件数", "Records", "记录数"],
+    ["平均得点率", "Average percentage", "平均得分率"],
+    ["最高得点率", "Best percentage", "最高得分率"],
+    ["教科別平均", "Average by subject", "各科平均"],
+    ["得点は0以上、満点以下で入力してください。", "Enter a score from zero to the maximum score.", "得分须介于零和满分之间。"],
+    ["テストを記録しました。", "Test recorded.", "考试已记录。"],
+    ["テスト記録を削除しました。", "Test record deleted.", "考试记录已删除。"],
+    ["割り勘計算", "Split the bill", "分摊账单"],
+    ["合計金額（円）", "Total amount (yen)", "总金额（日元）"],
+    ["人数", "Number of people", "人数"],
+    ["チップ・追加料金（%）", "Tip or extra charge (%)", "小费或额外费用（%）"],
+    ["計算する", "Calculate", "计算"],
+    ["追加料金込みの合計", "Total including extra charge", "含额外费用的总额"],
+    ["一人あたり", "Per person", "人均"],
+    ["全員同じ金額です。", "Everyone pays the same amount.", "每人金额相同。"],
+    ["金額・人数・追加料金を確認してください。", "Check the amount, number of people, and extra charge.", "请检查金额、人数和额外费用。"],
+    ["レポート文字数・原稿用紙表示", "Report character count and manuscript paper", "报告字数和稿纸预览"],
+    ["レポート本文", "Report text", "报告正文"],
+    ["ここにレポート本文を入力", "Enter your report here", "在此输入报告正文"],
+    ["文字数", "Characters", "字数"],
+    ["空白を除く", "Without whitespace", "不含空白"],
+    ["行数", "Lines", "行数"],
+    ["原稿用紙（400字）", "Manuscript pages (400 characters)", "稿纸页数（每页400字）"],
+    ["読み上げ速度", "Reading speed", "朗读速度"],
+    ["ゆっくり（300字/分）", "Slow (300 characters/min)", "慢速（每分钟300字）"],
+    ["標準（400字/分）", "Standard (400 characters/min)", "标准（每分钟400字）"],
+    ["速め（500字/分）", "Fast (500 characters/min)", "快速（每分钟500字）"],
+    ["読み上げ目安:", "Estimated reading time:", "预计朗读时间："],
+    ["原稿用紙プレビュー", "Manuscript paper preview", "稿纸预览"],
+    ["前のページ", "Previous page", "上一页"],
+    ["次のページ", "Next page", "下一页"],
+    ["前へ", "Previous", "上一页"],
+    ["次へ", "Next", "下一页"],
     ["ポモドーロタイマーで集中と休憩を切り替え、学習時間を記録します。", "Switch between focus and breaks with a Pomodoro timer and track study sessions.", "使用番茄钟切换专注与休息，并记录学习时长。"],
     ["集中時間が終わると、次のフェーズに切り替わります。タスクを選ぶと完了セッションに関連付けられます。", "When a focus or break period ends, the timer switches phases. Choose a task to associate it with completed sessions.", "专注或休息时间结束后，计时器会切换阶段。选择任务即可关联已完成的学习时段。"],
     ["集中時間（分）", "Focus (minutes)", "专注时间（分钟）"],
@@ -430,7 +539,7 @@
     ["運営者：しろつめくま", "Operator: しろつめくま", "运营者：しろつめくま"],
     ["しろつめくま（以下「運営者」）は、ju!tools（以下「本サービス」）で取り扱う利用者の情報について、次のとおり定めます。", "Shirotsumekuma (the \"Operator\") sets out below how user information is handled by ju!tools (the \"Service\").", "しろつめくま（以下简称“运营者”）就 ju!tools（以下简称“本服务”）处理用户信息的方式规定如下。"],
     ["1. 取得・保存する情報", "1. Information collected and stored", "1. 收集与保存的信息"],
-    ["本サービスでは、アカウント登録やお問い合わせフォームによる情報収集は行っていません。利用者が入力したメモ、課題、予定、フラッシュカード、タイマー記録、設定などは、原則として利用中のブラウザーのローカルストレージに保存されます。", "The Service does not collect information through account registration or contact forms. Memos, assignments, plans, flashcards, timer records, settings, and other information entered by users are generally stored in the local storage of the browser in use.", "本服务不通过账户注册或联系表单收集信息。用户输入的备忘录、作业、计划、闪卡、计时记录及设置等，原则上保存在当前浏览器的本地存储中。"],
+    ["本サービスでは、アカウント登録やお問い合わせフォームによる情報収集は行っていません。利用者が入力したメモ、課題、予定、授業予定表、テスト記録、フラッシュカード、タイマー記録、設定などは、原則として利用中のブラウザーのローカルストレージに保存されます。", "The Service does not collect information through account registration or contact forms. Memos, assignments, plans, class timetables, test records, flashcards, timer records, settings, and other information entered by users are generally stored in the local storage of the browser in use.", "本服务不通过账户注册或联系表单收集信息。用户输入的备忘录、作业、计划、课程表、考试记录、闪卡、计时记录及设置等，原则上保存在当前浏览器的本地存储中。"],
     ["これらのデータは本サービスのサーバーへ自動送信されません。ブラウザーのサイトデータを削除すると失われることがあり、保存したデータは同じブラウザー・端末でのみ利用できます。端末の共有、バックアップ、ブラウザー同期の設定は利用者ご自身で管理してください。", "This data is not automatically sent to the Service's servers. It may be lost if browser site data is cleared and is available only in the same browser and device. Users are responsible for managing device sharing, backups, and browser sync settings.", "这些数据不会自动发送至本服务的服务器。清除浏览器站点数据可能会导致数据丢失，保存的数据仅可在同一浏览器和设备上使用。用户应自行管理设备共享、备份及浏览器同步设置。"],
     ["2. カメラ・通知・クリップボード", "2. Camera, notifications, and clipboard", "2. 摄像头、通知与剪贴板"],
     ["ju!mirrorでカメラを使う場合、利用者が起動操作を行い、ブラウザーの許可を与えた後に映像を画面へ表示します。マイクは使用せず、映像を本サービスが録画・保存・送信することはありません。", "When using the camera in ju!mirror, the user must start it and grant browser permission before video is displayed. The microphone is not used, and the Service does not record, store, or transmit the video.", "在 ju!mirror 中使用摄像头时，用户须主动启动并授予浏览器权限，之后才会显示画面。本服务不使用麦克风，也不会录制、保存或传输视频。"],
@@ -500,12 +609,36 @@
     }
     match = /^\+(\d+)件$/.exec(source);
     if (match) return language === "en" ? `+${match[1]} more` : `+${match[1]} 项`;
+    match = /^(\d+)件の予定を作成しました。$/.exec(source);
+    if (match) return language === "en" ? `Created ${match[1]} reminders.` : `已创建 ${match[1]} 条提醒。`;
     match = /^(\d+)件$/.exec(source);
     if (match) return language === "en" ? `${match[1]} items` : `${match[1]} 项`;
     match = /^(\d+) セッション$/.exec(source);
     if (match) return language === "en" ? `${match[1]} sessions` : `${match[1]} 个时段`;
     match = /^(\d+) 枚$/.exec(source);
     if (match) return language === "en" ? `${match[1]} cards` : `${match[1]} 张`;
+    match = /^(\d+)枚$/.exec(source);
+    if (match) return language === "en" ? `${match[1]} pages` : `${match[1]} 页`;
+    match = /^(\d+)分(?:(\d+)秒)?$/.exec(source);
+    if (match) return language === "en"
+      ? `${match[1]} min${match[2] ? ` ${match[2]} sec` : ""}`
+      : `${match[1]}分${match[2] ? `${match[2]}秒` : ""}`;
+    match = /^(\d+)秒$/.exec(source);
+    if (match) return language === "en" ? `${match[1]} sec` : `${match[1]}秒`;
+    match = /^([\d,]+)円$/.exec(source);
+    if (match) return `¥${match[1]}`;
+    match = /^(\d+)人は([\d,]+)円、残り(\d+)人は([\d,]+)円です。$/.exec(source);
+    if (match) return language === "en"
+      ? `${match[1]} people pay ¥${match[2]}, and the remaining ${match[3]} pay ¥${match[4]}.`
+      : `${match[1]}人支付¥${match[2]}，其余${match[3]}人支付¥${match[4]}。`;
+    match = /^([\d.]+)\/([\d.]+)点（([\d.]+)%）$/.exec(source);
+    if (match) return language === "en"
+      ? `${match[1]} / ${match[2]} points (${match[3]}%)`
+      : `${match[1]} / ${match[2]} 分（${match[3]}%）`;
+    match = /^([\d.]+)% · (\d+)件$/.exec(source);
+    if (match) return language === "en"
+      ? `${match[1]}% · ${match[2]} tests`
+      : `${match[1]}% · ${match[2]} 次`;
     match = /^期限: (.+)$/.exec(source);
     if (match) return language === "en" ? `Due: ${match[1]}` : `截止：${match[1]}`;
     match = /^提出日: (.+)$/.exec(source);

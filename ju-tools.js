@@ -11,9 +11,15 @@
     cards: "ju-card-items",
     study: "ju-study-state",
     studySessions: "ju-study-sessions",
+    timetable: "ju-time-schedule",
+    attendance: "ju-attendance-records",
+    testRecords: "ju-calc-tests",
     board: "ju-board-text"
   };
   const tools = [
+    { id: "time", name: "ju!time", description: "曜日ごとの授業予定表を登録・管理。" },
+    { id: "attendance", name: "ju!attendance", description: "出席を記録し、出席率と残り欠席回数を確認。" },
+    { id: "calc", name: "ju!calc", description: "電卓、テスト分析、レポート作成を支援。" },
     { id: "study", name: "ju!study", description: "ポモドーロタイマーで集中と休憩を管理。" },
     { id: "card", name: "ju!card", description: "自分で作るフラッシュカードで復習。" },
     { id: "board", name: "ju!board", description: "文字を大きく表示して読み上げ。" },
@@ -36,6 +42,11 @@
     return window.crypto && typeof window.crypto.randomUUID === "function"
       ? window.crypto.randomUUID()
       : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  }
+
+  function localDateValue(date = new Date()) {
+    const pad = (value) => String(value).padStart(2, "0");
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
   }
 
   function readArray(key) {
@@ -82,6 +93,29 @@
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  function consumeSharedData(expectedType) {
+    const prefix = "#ju-share=";
+    if (!window.location.hash.startsWith(prefix)) return null;
+    try {
+      const payload = JSON.parse(decodeURIComponent(window.location.hash.slice(prefix.length)));
+      if (!payload || payload.format !== "ju-tools-share" || payload.version !== 1 || payload.type !== expectedType) {
+        throw new TypeError("共有リンクの形式が正しくありません。");
+      }
+      window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+      return window.confirm("共有されたデータをこの端末に追加しますか？") ? payload.data : null;
+    } catch (error) {
+      window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+      throw error;
+    }
+  }
+
+  function createShareUrl(type, data) {
+    const url = new URL(window.location.href);
+    url.hash = `ju-share=${encodeURIComponent(JSON.stringify({ format: "ju-tools-share", version: 1, type, data }))}`;
+    if (url.href.length > 6000) throw new RangeError("共有リンクが長すぎます。共有するデータを減らしてください。");
+    return url.href;
+  }
+
   function appHeader(name, description) {
     return `
       <a class="ju-app-back" href="index.html">← ju!tools</a>
@@ -116,6 +150,684 @@
             <span>ツールを開く ↗</span>
           </a>`).join("")}
       </section>`;
+  }
+
+  function renderTime() {
+    let entries = readArray(keys.timetable);
+    const sharedSchedule = consumeSharedData("schedule");
+    if (sharedSchedule !== null) {
+      if (!Array.isArray(sharedSchedule) || sharedSchedule.length > 100) throw new TypeError("共有された時間割の形式が正しくありません。");
+      const incoming = sharedSchedule.map((entry) => ({
+        id: newId(),
+        day: Number(entry.day),
+        subject: String(entry.subject || "").slice(0, 60),
+        start: String(entry.start || ""),
+        end: String(entry.end || ""),
+        room: String(entry.room || "").slice(0, 60),
+        items: String(entry.items || "").slice(0, 240)
+      }));
+      if (incoming.some((entry) => !Number.isInteger(entry.day) || entry.day < 0 || entry.day > 6
+        || !entry.subject || !/^\d{2}:\d{2}$/.test(entry.start) || !/^\d{2}:\d{2}$/.test(entry.end) || entry.end <= entry.start)) {
+        throw new TypeError("共有された時間割に不正な授業があります。");
+      }
+      const combined = [...entries, ...incoming];
+      const hasConflict = combined.some((entry, index) => combined.slice(index + 1).some((other) =>
+        entry.day === other.day && entry.start < other.end && entry.end > other.start));
+      if (hasConflict) throw new TypeError("共有された時間割に既存の授業と重複する時間があります。既存データは変更されていません。");
+      entries = combined;
+      writeValue(keys.timetable, entries);
+    }
+    if (entries.some((entry) => !entry || typeof entry.id !== "string" || !Number.isInteger(entry.day) || entry.day < 0 || entry.day > 6
+      || typeof entry.subject !== "string" || !/^\d{2}:\d{2}$/.test(entry.start || "") || !/^\d{2}:\d{2}$/.test(entry.end || ""))) {
+      throw new TypeError("授業予定表の保存形式が正しくありません。");
+    }
+
+    setPage("ju!time", "曜日ごとの授業を登録し、時間割を見やすく管理します。", `
+      <section class="ju-app-panel">
+        <h2>授業を登録</h2>
+        <form id="time-form" class="ju-form">
+          <div class="ju-form-grid">
+            <label>曜日<select id="time-day" class="ju-app-select">
+              <option value="1">月曜日</option><option value="2">火曜日</option><option value="3">水曜日</option>
+              <option value="4">木曜日</option><option value="5">金曜日</option><option value="6">土曜日</option><option value="0">日曜日</option>
+            </select></label>
+            <label>授業名<input id="time-subject" class="ju-app-input" type="text" maxlength="60" required placeholder="例：数学"></label>
+            <label>開始時刻<input id="time-start" class="ju-app-input" type="time" required></label>
+            <label>終了時刻<input id="time-end" class="ju-app-input" type="time" required></label>
+            <label>教室・場所（任意）<input id="time-room" class="ju-app-input" type="text" maxlength="60" placeholder="例：3年1組"></label>
+            <label>持ち物（任意）<input id="time-items" class="ju-app-input" type="text" maxlength="240" placeholder="例：教科書、ノート"></label>
+          </div>
+          <div class="ju-actions">
+            <button id="time-submit" class="ju-button ju-button--primary" type="submit">授業を追加</button>
+            <button id="time-cancel-edit" class="ju-button" type="button" hidden>編集をキャンセル</button>
+          </div>
+        </form>
+        <p id="ju-app-status" class="ju-app-status" role="status"></p>
+        <div class="ju-actions"><button id="time-share" class="ju-button" type="button">時間割の共有リンクを作成</button></div>
+        <p class="ju-app-footer-note">予定表はこのブラウザー内に保存されます。</p>
+      </section>
+      <section id="time-live" class="ju-app-panel ju-time-live" aria-live="polite"></section>
+      <div id="time-week-grid" class="ju-time-grid" aria-live="polite"></div>`);
+
+    const form = root.querySelector("#time-form");
+    const dayInput = root.querySelector("#time-day");
+    const subjectInput = root.querySelector("#time-subject");
+    const startInput = root.querySelector("#time-start");
+    const endInput = root.querySelector("#time-end");
+    const roomInput = root.querySelector("#time-room");
+    const itemsInput = root.querySelector("#time-items");
+    const submitButton = root.querySelector("#time-submit");
+    const cancelButton = root.querySelector("#time-cancel-edit");
+    const weekGrid = root.querySelector("#time-week-grid");
+    const weekdayNames = ["日曜日", "月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日"];
+    let editingId = "";
+    dayInput.value = String(new Date().getDay());
+
+    function renderWeek() {
+      const today = new Date().getDay();
+      weekGrid.innerHTML = weekdayNames.map((name, day) => {
+        const lessons = entries.filter((entry) => entry.day === day).sort((a, b) => a.start.localeCompare(b.start));
+        const lessonList = lessons.length
+          ? `<ol class="ju-time-list">${lessons.map((entry) => `
+            <li class="ju-time-slot">
+              <time>${escapeHtml(entry.start)}–${escapeHtml(entry.end)}</time>
+              <div class="ju-time-slot__copy"><strong>${escapeHtml(entry.subject)}</strong>${entry.room ? `<small>教室: ${escapeHtml(entry.room)}</small>` : ""}${entry.items ? `<small>持ち物: ${escapeHtml(entry.items)}</small>` : ""}</div>
+              <div class="ju-time-slot__actions">
+                <button class="ju-button" type="button" data-time-action="edit" data-entry-id="${escapeHtml(entry.id)}">編集</button>
+                <button class="ju-button ju-button--danger" type="button" data-time-action="delete" data-entry-id="${escapeHtml(entry.id)}">削除</button>
+              </div>
+            </li>`).join("")}</ol>`
+          : '<p class="ju-empty">授業はまだ登録されていません。</p>';
+        return `<section class="ju-app-panel ju-time-day${day === today ? " is-today" : ""}"><div class="ju-time-day__heading"><h2>${name}</h2><span>${lessons.length}件</span></div>${lessonList}</section>`;
+      }).join("");
+      renderLiveLesson();
+    }
+
+    function renderLiveLesson() {
+      const now = new Date();
+      const dayLessons = entries.filter((entry) => entry.day === now.getDay()).sort((a, b) => a.start.localeCompare(b.start));
+      const currentMinutes = now.getHours() * 60 + now.getMinutes();
+      const current = dayLessons.find((entry) => {
+        const [startHour, startMinute] = entry.start.split(":").map(Number);
+        const [endHour, endMinute] = entry.end.split(":").map(Number);
+        return currentMinutes >= startHour * 60 + startMinute && currentMinutes < endHour * 60 + endMinute;
+      });
+      const next = dayLessons.find((entry) => Number(entry.start.slice(0, 2)) * 60 + Number(entry.start.slice(3)) > currentMinutes);
+      const live = root.querySelector("#time-live");
+      if (current) {
+        const [endHour, endMinute] = current.end.split(":").map(Number);
+        const remaining = Math.max(0, (endHour * 60 + endMinute) * 60 - (now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds()));
+        live.innerHTML = `<p class="ju-app-kicker">NOW / 授業中</p><h2>${escapeHtml(current.subject)}</h2><p>${escapeHtml(current.start)}–${escapeHtml(current.end)}${current.room ? ` · ${escapeHtml(current.room)}` : ""}</p><strong class="ju-time-remaining">終了まで ${Math.floor(remaining / 60)}分${remaining % 60}秒</strong>${current.items ? `<p>持ち物: ${escapeHtml(current.items)}</p>` : ""}`;
+      } else if (next) {
+        const [startHour, startMinute] = next.start.split(":").map(Number);
+        const seconds = Math.max(0, startHour * 3600 + startMinute * 60 - (now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds()));
+        live.innerHTML = `<p class="ju-app-kicker">NEXT / 次の授業</p><h2>${escapeHtml(next.subject)}</h2><p>${escapeHtml(next.start)}開始${next.room ? ` · ${escapeHtml(next.room)}` : ""}</p><strong class="ju-time-remaining">開始まで ${Math.floor(seconds / 60)}分${seconds % 60}秒</strong>${next.items ? `<p>持ち物: ${escapeHtml(next.items)}</p>` : ""}`;
+      } else {
+        live.innerHTML = `<p class="ju-app-kicker">TODAY / 今日の授業</p><h2>${dayLessons.length ? "今日の授業は終了しました" : "今日の授業はありません"}</h2><p>ju!timeの時間割に基づいて表示しています。</p>`;
+      }
+    }
+
+    function resetForm() {
+      form.reset();
+      dayInput.value = String(new Date().getDay());
+      editingId = "";
+      submitButton.textContent = "授業を追加";
+      cancelButton.hidden = true;
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      safely(() => {
+        const lesson = {
+          day: Number(dayInput.value),
+          subject: subjectInput.value.trim(),
+          start: startInput.value,
+          end: endInput.value,
+          room: roomInput.value.trim(),
+          items: itemsInput.value.trim()
+        };
+        if (!lesson.subject || !lesson.start || !lesson.end || lesson.end <= lesson.start) {
+          showStatus("授業名と時刻を確認してください。終了時刻は開始時刻より後にしてください。", true);
+          return;
+        }
+        const conflict = entries.some((entry) => entry.id !== editingId && entry.day === lesson.day
+          && lesson.start < entry.end && lesson.end > entry.start);
+        if (conflict) {
+          showStatus("同じ曜日の授業時間が重なっています。", true);
+          return;
+        }
+        if (editingId) {
+          const index = entries.findIndex((entry) => entry.id === editingId);
+          if (index < 0) throw new Error("編集する授業が見つかりません。");
+          entries[index] = { ...entries[index], ...lesson };
+          showStatus("授業を更新しました。");
+        } else {
+          entries.push({ id: newId(), ...lesson });
+          showStatus("授業を登録しました。");
+        }
+        writeValue(keys.timetable, entries);
+        resetForm();
+        renderWeek();
+      });
+    });
+
+    cancelButton.addEventListener("click", resetForm);
+    weekGrid.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-time-action]");
+      if (!button) return;
+      safely(() => {
+        const entry = entries.find((item) => item.id === button.dataset.entryId);
+        if (!entry) throw new Error("授業が見つかりません。");
+        if (button.dataset.timeAction === "delete") {
+          entries = entries.filter((item) => item.id !== entry.id);
+          writeValue(keys.timetable, entries);
+          showStatus("授業を削除しました。");
+          renderWeek();
+          return;
+        }
+        editingId = entry.id;
+        dayInput.value = String(entry.day);
+        subjectInput.value = entry.subject;
+        startInput.value = entry.start;
+        endInput.value = entry.end;
+        roomInput.value = entry.room || "";
+        itemsInput.value = entry.items || "";
+        submitButton.textContent = "変更を保存";
+        cancelButton.hidden = false;
+        subjectInput.focus();
+      });
+    });
+
+    window.addEventListener("storage", (event) => {
+      if (event.key !== keys.timetable) return;
+      safely(() => {
+        entries = readArray(keys.timetable);
+        renderWeek();
+      });
+    });
+    root.querySelector("#time-share").addEventListener("click", async () => {
+      try {
+        const link = createShareUrl("schedule", entries.map(({ day, subject, start, end, room, items }) => ({ day, subject, start, end, room, items })));
+        if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(link);
+        else window.prompt("共有リンクをコピーしてください。", link);
+        showStatus("時間割の共有リンクを作成しました。受け取った人がリンクを開くと、時間割を自分の端末に追加できます。");
+      } catch (error) {
+        reportError(error);
+      }
+    });
+    renderWeek();
+    window.setInterval(renderLiveLesson, 1000);
+  }
+
+  function renderAttendance() {
+    let records = readArray(keys.attendance);
+    const today = localDateValue();
+    setPage("ju!attendance", "出席をワンタップで記録し、出席率と残り欠席回数を確認します。", `
+      <section class="ju-app-panel">
+        <h2>科目を登録</h2>
+        <form id="attendance-form" class="ju-form">
+          <div class="ju-form-grid">
+            <label>科目名<input id="attendance-subject" type="text" maxlength="60" required placeholder="例：英語"></label>
+            <label>全授業回数<input id="attendance-total" type="number" min="1" max="300" value="30" required></label>
+            <label>必要出席率（%）<input id="attendance-required" type="number" min="1" max="100" value="80" required></label>
+          </div>
+          <button class="ju-button ju-button--primary" type="submit">科目を追加</button>
+        </form>
+        <p id="ju-app-status" class="ju-app-status" role="status"></p>
+        <p class="ju-app-footer-note">必要出席率は学校・科目の規則に合わせて設定してください。記録は端末内に保存されます。</p>
+      </section>
+      <div id="attendance-list" class="ju-attendance-list"></div>`);
+
+    const list = root.querySelector("#attendance-list");
+    function renderList() {
+      list.innerHTML = records.length ? records.map((record) => {
+        const history = Array.isArray(record.history) ? record.history : [];
+        const attended = history.filter((entry) => entry.status === "present").length;
+        const absent = history.filter((entry) => entry.status === "absent").length;
+        const total = Number(record.totalClasses);
+        const required = Number(record.requiredRate);
+        const rate = attended + absent ? Math.round(attended / (attended + absent) * 100) : 0;
+        const allowedAbsences = Math.max(0, total - Math.ceil(total * required / 100));
+        const remaining = Math.max(0, allowedAbsences - absent);
+        const todayRecord = history.find((entry) => entry.date === today);
+        return `<article class="ju-app-panel ju-attendance-card" data-attendance-id="${escapeHtml(record.id)}">
+          <div class="ju-time-day__heading"><h2>${escapeHtml(record.subject)}</h2><button class="ju-button ju-button--danger" data-attendance-action="delete" type="button">科目を削除</button></div>
+          <p>出席率 <strong>${rate}%</strong> · 出席 ${attended}回 / 欠席 ${absent}回 · あと <strong>${remaining}回</strong> 休めます</p>
+          <p class="ju-app-note">全${escapeHtml(total)}回 · 必要出席率 ${escapeHtml(required)}% · 許容欠席 ${allowedAbsences}回 · 今日 ${todayRecord ? todayRecord.status === "present" ? "出席済み" : "欠席で記録済み" : "未記録"}</p>
+          <div class="ju-actions"><button class="ju-button ju-button--primary" data-attendance-action="present" type="button" ${todayRecord ? "disabled" : ""}>今日の出席を記録</button><button class="ju-button" data-attendance-action="absent" type="button" ${todayRecord ? "disabled" : ""}>今日の欠席を記録</button></div>
+        </article>`;
+      }).join("") : '<section class="ju-app-panel"><p class="ju-empty">科目を登録すると、出席率と残り欠席回数を確認できます。</p></section>';
+    }
+
+    root.querySelector("#attendance-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      safely(() => {
+        const subject = root.querySelector("#attendance-subject").value.trim();
+        const totalClasses = Number(root.querySelector("#attendance-total").value);
+        const requiredRate = Number(root.querySelector("#attendance-required").value);
+        if (!subject || !Number.isInteger(totalClasses) || totalClasses < 1 || totalClasses > 300
+          || !Number.isFinite(requiredRate) || requiredRate < 1 || requiredRate > 100) {
+          throw new TypeError("科目名・授業回数・必要出席率を確認してください。");
+        }
+        records.push({ id: newId(), subject, totalClasses, requiredRate, history: [] });
+        writeValue(keys.attendance, records);
+        event.currentTarget.reset();
+        root.querySelector("#attendance-total").value = "30";
+        root.querySelector("#attendance-required").value = "80";
+        showStatus("科目を追加しました。");
+        renderList();
+      });
+    });
+
+    list.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-attendance-action]");
+      if (!button) return;
+      safely(() => {
+        const card = button.closest("[data-attendance-id]");
+        const record = records.find((item) => item.id === card.dataset.attendanceId);
+        if (!record) return;
+        if (button.dataset.attendanceAction === "delete") {
+          if (!window.confirm(`${record.subject}の記録を削除しますか？`)) return;
+          records = records.filter((item) => item.id !== record.id);
+        } else {
+          if (!Array.isArray(record.history)) record.history = [];
+          if (record.history.some((entry) => entry.date === today)) {
+            showStatus("今日はすでに記録されています。", true);
+            return;
+          }
+          if (record.history.length >= Number(record.totalClasses)) {
+            showStatus("設定した全授業回数分の記録が済んでいます。", true);
+            return;
+          }
+          record.history.push({ date: today, status: button.dataset.attendanceAction });
+        }
+        writeValue(keys.attendance, records);
+        renderList();
+      });
+    });
+    renderList();
+  }
+
+  function renderCalc() {
+    let records = readArray(keys.testRecords);
+    if (records.some((record) => !record || typeof record.id !== "string" || typeof record.subject !== "string"
+      || !Number.isFinite(record.score) || !Number.isFinite(record.maxScore) || record.maxScore <= 0
+      || record.score < 0 || record.score > record.maxScore || !/^\d{4}-\d{2}-\d{2}$/.test(record.date || ""))) {
+      throw new TypeError("テスト記録の保存形式が正しくありません。");
+    }
+
+    setPage("ju!calc", "計算、テストの振り返り、レポート作成をまとめて支援します。", `
+      <section class="ju-app-panel">
+        <h2>電卓</h2>
+        <output id="calc-display" class="ju-calc-display" aria-live="polite">0</output>
+        <div id="calc-keypad" class="ju-calc-keypad" aria-label="電卓">
+          <button type="button" class="ju-button" data-calc-key="C">C</button>
+          <button type="button" class="ju-button" data-calc-key="(">(</button>
+          <button type="button" class="ju-button" data-calc-key=")">)</button>
+          <button type="button" class="ju-button" data-calc-key="DEL" aria-label="一文字削除">⌫</button>
+          <button type="button" class="ju-button" data-calc-key="7">7</button>
+          <button type="button" class="ju-button" data-calc-key="8">8</button>
+          <button type="button" class="ju-button" data-calc-key="9">9</button>
+          <button type="button" class="ju-button" data-calc-key="÷">÷</button>
+          <button type="button" class="ju-button" data-calc-key="4">4</button>
+          <button type="button" class="ju-button" data-calc-key="5">5</button>
+          <button type="button" class="ju-button" data-calc-key="6">6</button>
+          <button type="button" class="ju-button" data-calc-key="×">×</button>
+          <button type="button" class="ju-button" data-calc-key="1">1</button>
+          <button type="button" class="ju-button" data-calc-key="2">2</button>
+          <button type="button" class="ju-button" data-calc-key="3">3</button>
+          <button type="button" class="ju-button" data-calc-key="-">−</button>
+          <button type="button" class="ju-button" data-calc-key="0">0</button>
+          <button type="button" class="ju-button" data-calc-key=".">.</button>
+          <button type="button" class="ju-button" data-calc-key="%">%</button>
+          <button type="button" class="ju-button" data-calc-key="+">+</button>
+          <button type="button" class="ju-button ju-button--primary ju-calc-equals" data-calc-key="=">=</button>
+        </div>
+        <p id="ju-app-status" class="ju-app-status" role="status"></p>
+      </section>
+      <section class="ju-app-panel">
+        <h2>テストの記録</h2>
+        <form id="test-form" class="ju-form">
+          <div class="ju-form-grid">
+            <label>教科・テスト名<input id="test-subject" class="ju-app-input" type="text" maxlength="80" required placeholder="例：数学 中間テスト"></label>
+            <label>実施日<input id="test-date" class="ju-app-input" type="date" required></label>
+            <label>得点<input id="test-score" class="ju-app-input" type="number" min="0" step="any" required></label>
+            <label>満点<input id="test-max-score" class="ju-app-input" type="number" min="0.01" step="any" value="100" required></label>
+          </div>
+          <div class="ju-actions"><button class="ju-button ju-button--primary" type="submit">テストを記録</button></div>
+        </form>
+        <ul id="test-record-list" class="ju-list"></ul>
+      </section>
+      <section class="ju-app-panel">
+        <h2>テストの分析</h2>
+        <div id="test-analysis" class="ju-test-analysis"></div>
+      </section>
+      <section class="ju-app-panel">
+        <h2>割り勘計算</h2>
+        <div class="ju-form-grid">
+          <label class="ju-form">合計金額（円）<input id="split-amount" class="ju-app-input" type="number" min="0" step="1" value="0"></label>
+          <label class="ju-form">人数<input id="split-people" class="ju-app-input" type="number" min="1" max="1000" step="1" value="1"></label>
+          <label class="ju-form">チップ・追加料金（%）<input id="split-tip" class="ju-app-input" type="number" min="0" max="100" step="0.1" value="0"></label>
+        </div>
+        <div class="ju-actions"><button id="split-calculate" class="ju-button ju-button--primary" type="button">計算する</button></div>
+        <div id="split-result" class="ju-split-result" aria-live="polite"></div>
+      </section>
+      <section class="ju-app-panel">
+        <h2>レポート文字数・原稿用紙表示</h2>
+        <label class="ju-form">レポート本文<textarea id="report-text" class="ju-app-input ju-report-text" maxlength="10000" placeholder="ここにレポート本文を入力"></textarea></label>
+        <div class="ju-report-stats">
+          <div><span>文字数</span><strong id="report-count">0</strong></div>
+          <div><span>空白を除く</span><strong id="report-compact-count">0</strong></div>
+          <div><span>行数</span><strong id="report-line-count">0</strong></div>
+          <div><span>原稿用紙（400字）</span><strong id="report-page-count">0枚</strong></div>
+        </div>
+        <div class="ju-report-reading">
+          <label class="ju-form">読み上げ速度
+            <select id="report-reading-rate" class="ju-app-select">
+              <option value="300">ゆっくり（300字/分）</option>
+              <option value="400" selected>標準（400字/分）</option>
+              <option value="500">速め（500字/分）</option>
+            </select>
+          </label>
+          <p>読み上げ目安: <strong id="report-reading-time">0分</strong></p>
+        </div>
+        <div class="ju-manuscript-heading">
+          <h3>原稿用紙プレビュー</h3>
+          <div class="ju-manuscript-pages">
+            <button id="manuscript-prev" class="ju-button" type="button" aria-label="前のページ">前へ</button>
+            <output id="manuscript-page-number">0 / 0</output>
+            <button id="manuscript-next" class="ju-button" type="button" aria-label="次のページ">次へ</button>
+          </div>
+        </div>
+        <div id="manuscript-sheet" class="ju-manuscript-sheet" aria-label="原稿用紙プレビュー"></div>
+      </section>`);
+
+    const display = root.querySelector("#calc-display");
+    const keypad = root.querySelector("#calc-keypad");
+    let expression = "";
+    let justCalculated = false;
+
+    function showExpression() {
+      display.textContent = expression || "0";
+    }
+
+    function evaluateExpression(source) {
+      const normalized = source.replace(/×/g, "*").replace(/÷/g, "/");
+      const tokens = normalized.match(/(?:\d+(?:\.\d*)?|\.\d+)|[()+\-*/%]/g) || [];
+      if (!tokens.length || tokens.join("") !== normalized) throw new Error("計算式を確認してください。");
+      let position = 0;
+      function parsePrimary() {
+        const token = tokens[position];
+        if (token === "+" || token === "-") {
+          position += 1;
+          const value = parsePrimary();
+          return token === "-" ? -value : value;
+        }
+        if (token === "(") {
+          position += 1;
+          const value = parseSum();
+          if (tokens[position] !== ")") throw new Error("括弧の対応を確認してください。");
+          position += 1;
+          return value;
+        }
+        if (!token || !/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(token)) throw new Error("計算式を確認してください。");
+        position += 1;
+        return Number(token);
+      }
+      function parseProduct() {
+        let value = parsePrimary();
+        while (["*", "/", "%"].includes(tokens[position])) {
+          const operator = tokens[position];
+          position += 1;
+          const right = parsePrimary();
+          if ((operator === "/" || operator === "%") && right === 0) throw new Error("0では割れません。");
+          value = operator === "*" ? value * right : operator === "/" ? value / right : value % right;
+        }
+        return value;
+      }
+      function parseSum() {
+        let value = parseProduct();
+        while (tokens[position] === "+" || tokens[position] === "-") {
+          const operator = tokens[position];
+          position += 1;
+          const right = parseProduct();
+          value = operator === "+" ? value + right : value - right;
+        }
+        return value;
+      }
+      const result = parseSum();
+      if (position !== tokens.length || !Number.isFinite(result)) throw new Error("計算式を確認してください。");
+      const rounded = Number(result.toPrecision(12));
+      return String(Object.is(rounded, -0) ? 0 : rounded);
+    }
+
+    keypad.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-calc-key]");
+      if (!button) return;
+      const key = button.dataset.calcKey;
+      if (key === "C") {
+        expression = "";
+        justCalculated = false;
+        showStatus("");
+      } else if (key === "DEL") {
+        if (justCalculated) expression = "";
+        else expression = expression.slice(0, -1);
+        justCalculated = false;
+      } else if (key === "=") {
+        try {
+          expression = evaluateExpression(expression);
+          justCalculated = true;
+          showStatus("");
+        } catch (error) {
+          showStatus(error.message, true);
+        }
+      } else {
+        if (justCalculated && /^[0-9.]$/.test(key)) expression = "";
+        justCalculated = false;
+        const last = expression.slice(-1);
+        const isOperator = (value) => ["+", "-", "×", "÷", "%"].includes(value);
+        if (/^[0-9]$/.test(key)) {
+          expression += last === ")" ? `×${key}` : key;
+        } else if (key === ".") {
+          const number = expression.split(/[+\-×÷()%]/).pop();
+          if (!number.includes(".")) expression += number ? "." : "0.";
+        } else if (isOperator(key)) {
+          if (!expression && key !== "-") return;
+          if (isOperator(last)) {
+            if (key === "-" && last !== "-") expression += key;
+            else expression = expression.slice(0, -1) + key;
+          } else if (last !== "(" && last !== ".") {
+            expression += key;
+          }
+        } else if (key === "(") {
+          expression += /[\d)]$/.test(last) ? "×(" : "(";
+        } else if (key === ")" && (expression.match(/\(/g) || []).length > (expression.match(/\)/g) || []).length
+          && /[\d)]$/.test(last)) {
+          expression += ")";
+        }
+      }
+      showExpression();
+    });
+
+    const testForm = root.querySelector("#test-form");
+    const testSubject = root.querySelector("#test-subject");
+    const testDate = root.querySelector("#test-date");
+    const testScore = root.querySelector("#test-score");
+    const testMaxScore = root.querySelector("#test-max-score");
+    const testList = root.querySelector("#test-record-list");
+    const analysis = root.querySelector("#test-analysis");
+    testDate.value = localDateValue();
+
+    function renderTestRecords() {
+      const sorted = records.slice().sort((a, b) => b.date.localeCompare(a.date) || a.subject.localeCompare(b.subject));
+      testList.innerHTML = sorted.length ? sorted.map((record) => {
+        const percentage = (record.score / record.maxScore) * 100;
+        return `<li class="ju-list-item">
+          <div class="ju-list-item__copy"><strong>${escapeHtml(record.subject)}</strong><small>${escapeHtml(record.date)} · ${record.score}/${record.maxScore}点（${percentage.toFixed(1)}%）</small></div>
+          <div class="ju-list-item__actions"><button class="ju-button ju-button--danger" type="button" data-test-delete="${escapeHtml(record.id)}">削除</button></div>
+        </li>`;
+      }).join("") : '<li class="ju-empty">テスト記録はまだありません。</li>';
+
+      if (!records.length) {
+        analysis.innerHTML = '<p class="ju-empty">テストを記録すると、平均や教科ごとの結果を確認できます。</p>';
+        return;
+      }
+      const percentages = records.map((record) => (record.score / record.maxScore) * 100);
+      const average = percentages.reduce((total, value) => total + value, 0) / percentages.length;
+      const best = Math.max(...percentages);
+      const bySubject = new Map();
+      records.forEach((record) => {
+        const value = (record.score / record.maxScore) * 100;
+        const current = bySubject.get(record.subject) || { total: 0, count: 0 };
+        current.total += value;
+        current.count += 1;
+        bySubject.set(record.subject, current);
+      });
+      analysis.innerHTML = `
+        <div class="ju-report-stats ju-test-summary">
+          <div><span>記録件数</span><strong>${records.length}件</strong></div>
+          <div><span>平均得点率</span><strong>${average.toFixed(1)}%</strong></div>
+          <div><span>最高得点率</span><strong>${best.toFixed(1)}%</strong></div>
+        </div>
+        <h3>教科別平均</h3>
+        <ul class="ju-test-subjects">${Array.from(bySubject.entries()).sort(([a], [b]) => a.localeCompare(b)).map(([subject, result]) => {
+          const score = result.total / result.count;
+          return `<li><div><strong>${escapeHtml(subject)}</strong><span>${score.toFixed(1)}% · ${result.count}件</span></div><div class="ju-test-bar"><span style="width:${Math.max(0, Math.min(100, score))}%"></span></div></li>`;
+        }).join("")}</ul>`;
+    }
+
+    testForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      safely(() => {
+        const score = Number(testScore.value);
+        const maxScore = Number(testMaxScore.value);
+        if (!Number.isFinite(score) || !Number.isFinite(maxScore) || score < 0 || maxScore <= 0 || score > maxScore) {
+          showStatus("得点は0以上、満点以下で入力してください。", true);
+          return;
+        }
+        records.push({
+          id: newId(),
+          subject: testSubject.value.trim(),
+          date: testDate.value,
+          score,
+          maxScore
+        });
+        writeValue(keys.testRecords, records);
+        testForm.reset();
+        testDate.value = localDateValue();
+        testMaxScore.value = "100";
+        showStatus("テストを記録しました。");
+        renderTestRecords();
+      });
+    });
+    testList.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-test-delete]");
+      if (!button) return;
+      safely(() => {
+        records = records.filter((record) => record.id !== button.dataset.testDelete);
+        writeValue(keys.testRecords, records);
+        showStatus("テスト記録を削除しました。");
+        renderTestRecords();
+      });
+    });
+
+    const splitAmount = root.querySelector("#split-amount");
+    const splitPeople = root.querySelector("#split-people");
+    const splitTip = root.querySelector("#split-tip");
+    const splitResult = root.querySelector("#split-result");
+    root.querySelector("#split-calculate").addEventListener("click", () => {
+      const amount = Number(splitAmount.value);
+      const people = Number(splitPeople.value);
+      const tip = Number(splitTip.value);
+      if (!Number.isSafeInteger(amount) || amount < 0 || !Number.isInteger(people) || people < 1 || people > 1000
+        || !Number.isFinite(tip) || tip < 0 || tip > 100) {
+        showStatus("金額・人数・追加料金を確認してください。", true);
+        return;
+      }
+      const total = Math.round(amount * (1 + tip / 100));
+      const share = Math.floor(total / people);
+      const remainder = total % people;
+      splitResult.innerHTML = `
+        <div><span>追加料金込みの合計</span><strong>${total.toLocaleString("ja-JP")}円</strong></div>
+        <div><span>一人あたり</span><strong>${share.toLocaleString("ja-JP")}円${remainder ? "〜" : ""}</strong></div>
+        <p>${remainder ? `${remainder}人は${(share + 1).toLocaleString("ja-JP")}円、残り${people - remainder}人は${share.toLocaleString("ja-JP")}円です。` : "全員同じ金額です。"}</p>`;
+      showStatus("");
+    });
+
+    const reportText = root.querySelector("#report-text");
+    const readingRate = root.querySelector("#report-reading-rate");
+    const manuscriptSheet = root.querySelector("#manuscript-sheet");
+    let manuscriptPage = 0;
+    let reportFrame = 0;
+    function getManuscriptCells() {
+      const characters = Array.from(reportText.value.replace(/\r\n?/g, "\n"));
+      const cells = [];
+      let lineLength = 0;
+      characters.forEach((character) => {
+        if (character === "\n") {
+          const remainder = cells.length % 20;
+          const padding = lineLength === 0 ? 20 : (20 - remainder) % 20;
+          for (let index = 0; index < padding; index += 1) cells.push("");
+          lineLength = 0;
+        } else {
+          cells.push(character);
+          lineLength += 1;
+        }
+      });
+      return cells;
+    }
+    function renderManuscript(cells) {
+      const pageCount = Math.ceil(cells.length / 400);
+      manuscriptPage = Math.max(0, Math.min(manuscriptPage, Math.max(0, pageCount - 1)));
+      root.querySelector("#report-page-count").textContent = `${pageCount}枚`;
+      root.querySelector("#manuscript-page-number").textContent = `${pageCount ? manuscriptPage + 1 : 0} / ${pageCount}`;
+      root.querySelector("#manuscript-prev").disabled = manuscriptPage <= 0;
+      root.querySelector("#manuscript-next").disabled = manuscriptPage >= pageCount - 1;
+      const visibleCells = cells.slice(manuscriptPage * 400, (manuscriptPage + 1) * 400);
+      while (visibleCells.length < 400) visibleCells.push("");
+      manuscriptSheet.innerHTML = visibleCells.map((character) => `<span aria-hidden="true">${character ? escapeHtml(character) : "&nbsp;"}</span>`).join("");
+    }
+    function renderReport() {
+      const text = reportText.value;
+      const characters = Array.from(text);
+      const compactCount = Array.from(text.replace(/\s/g, "")).length;
+      const lineCount = text ? text.replace(/\r\n?/g, "\n").split("\n").length : 0;
+      root.querySelector("#report-count").textContent = String(characters.length);
+      root.querySelector("#report-compact-count").textContent = String(compactCount);
+      root.querySelector("#report-line-count").textContent = String(lineCount);
+      const rate = Number(readingRate.value);
+      const seconds = rate > 0 ? Math.ceil(compactCount * 60 / rate) : 0;
+      const minutes = Math.floor(seconds / 60);
+      const remainingSeconds = seconds % 60;
+      root.querySelector("#report-reading-time").textContent = minutes ? `${minutes}分${remainingSeconds ? `${remainingSeconds}秒` : ""}` : `${remainingSeconds}秒`;
+      renderManuscript(getManuscriptCells());
+    }
+    function scheduleReportRender() {
+      if (reportFrame) window.cancelAnimationFrame(reportFrame);
+      reportFrame = window.requestAnimationFrame(() => {
+        reportFrame = 0;
+        renderReport();
+      });
+    }
+    reportText.addEventListener("input", scheduleReportRender);
+    readingRate.addEventListener("change", renderReport);
+    root.querySelector("#manuscript-prev").addEventListener("click", () => {
+      manuscriptPage = Math.max(0, manuscriptPage - 1);
+      renderReport();
+    });
+    root.querySelector("#manuscript-next").addEventListener("click", () => {
+      manuscriptPage += 1;
+      renderReport();
+    });
+    window.addEventListener("storage", (event) => {
+      if (event.key !== keys.testRecords) return;
+      safely(() => {
+        records = readArray(keys.testRecords);
+        renderTestRecords();
+      });
+    });
+    renderTestRecords();
+    renderReport();
   }
 
   function renderStudy() {
@@ -164,7 +876,7 @@
     }
 
     setPage("ju!study", "ポモドーロタイマーで集中と休憩を切り替え、学習時間を記録します。", `
-      <section class="ju-app-panel">
+      <section class="ju-app-panel ju-study-panel">
         <p id="study-mode" class="ju-timer-mode"></p>
         <div id="study-time" class="ju-timer" role="timer" aria-live="off">25:00</div>
         <div class="ju-form-grid">
@@ -187,7 +899,7 @@
           <button id="study-notification" class="ju-button" type="button">通知を有効化</button>
         </div>
         <p id="ju-app-status" class="ju-app-status" role="status"></p>
-        <p class="ju-app-footer-note">学習時間が終わると、次のフェーズに切り替わります。タスクを選ぶと完了セッションに関連付けられます。</p>
+        <p class="ju-app-footer-note">学習時間が終わると、次のフェーズに切り替わります。タスクを選ぶと完了セッションに関連付けられます。通知はブラウザーが動作している間に届きます。</p>
       </section>
       <section class="ju-app-panel">
         <h2>今日の完了セッション</h2>
@@ -249,7 +961,11 @@
     function notifyPhaseFinished(finishedPhase) {
       if (typeof Notification !== "undefined" && Notification.permission === "granted") {
         try {
-          new Notification("ju!study", { body: finishedPhase === "focus" ? "集中時間が終わりました。休憩しましょう。" : "休憩が終わりました。次の学習を始めましょう。" });
+          const message = finishedPhase === "focus" ? "集中時間が終わりました。休憩しましょう。" : "休憩が終わりました。次の学習を始めましょう。";
+          const notification = typeof window.juToolsNotify === "function"
+            ? window.juToolsNotify("ju!study", message)
+            : Promise.resolve(new Notification("ju!study", { body: message, silent: localStorage.getItem("ju-tools-quiet-mode") === "true" }));
+          notification.catch(reportError);
         } catch (error) {
           reportError(error);
         }
@@ -557,7 +1273,8 @@
           <div class="ju-actions">
             <button id="mirror-start" class="ju-button ju-button--primary" type="button">カメラを起動</button>
             <button id="mirror-stop" class="ju-button" type="button" disabled>カメラを停止</button>
-            <button id="mirror-dim" class="ju-button" type="button" aria-pressed="false">暗所チェック表示</button>
+            <button id="mirror-dim" class="ju-button" type="button" aria-pressed="false">黒背景を全画面表示</button>
+            <button id="mirror-fullscreen" class="ju-button" type="button">全画面モード</button>
           </div>
           <div class="ju-form-grid" style="margin-top:16px">
             <label class="ju-form ju-inline-label"><input id="mirror-flip" type="checkbox" checked> 左右反転</label>
@@ -606,6 +1323,25 @@
       const enabled = panel.classList.toggle("ju-mirror-view--dim");
       event.currentTarget.setAttribute("aria-pressed", String(enabled));
       document.body.classList.toggle("ju-mirror-dark-screen", enabled);
+      if (enabled && document.fullscreenElement !== panel) {
+        panel.requestFullscreen().catch(reportError);
+      } else if (!enabled && document.fullscreenElement === panel) {
+        document.exitFullscreen().catch(reportError);
+      }
+    });
+    root.querySelector("#mirror-fullscreen").addEventListener("click", async () => {
+      try {
+        if (document.fullscreenElement === panel) await document.exitFullscreen();
+        else await panel.requestFullscreen();
+      } catch (error) {
+        reportError(error);
+      }
+    });
+    document.addEventListener("fullscreenchange", () => {
+      const enabled = document.fullscreenElement === panel;
+      panel.classList.toggle("ju-mirror-view--dim", enabled);
+      document.body.classList.toggle("ju-mirror-dark-screen", enabled);
+      root.querySelector("#mirror-dim").setAttribute("aria-pressed", String(enabled));
     });
     window.addEventListener("pagehide", () => {
       stopCamera();
@@ -640,11 +1376,17 @@
         return;
       }
       try {
-        const qr = window.qrcode(0, "M");
+        const qr = window.qrcode(0, "H");
         qr.addData(value);
         qr.make();
         svg = qr.createSvgTag(7, 4);
-        root.querySelector("#qr-output").innerHTML = svg;
+        const svgSize = Number(/viewBox="0 0 ([\d.]+) [\d.]+"/.exec(svg)[1]);
+        const badgeSize = Math.min(48, svgSize * 0.16);
+        const badgeX = (svgSize - badgeSize) / 2;
+        const badgeY = (svgSize - badgeSize) / 2;
+        svg = svg.replace("</svg>", `<rect x="${badgeX}" y="${badgeY}" width="${badgeSize}" height="${badgeSize}" rx="${badgeSize * 0.2}" fill="white"/><text x="${svgSize / 2}" y="${svgSize / 2 + badgeSize * 0.23}" fill="#111" font-family="Arial,sans-serif" font-size="${badgeSize * 0.42}" font-weight="800" text-anchor="middle">ju!</text></svg>`);
+        const output = root.querySelector("#qr-output");
+        output.innerHTML = svg;
         downloadButton.disabled = false;
         showStatus("QRコードを作成しました。");
       } catch (error) {
@@ -918,6 +1660,9 @@
     return;
   }
   const renderers = {
+    time: renderTime,
+    attendance: renderAttendance,
+    calc: renderCalc,
     study: renderStudy,
     card: renderCards,
     board: renderBoard,

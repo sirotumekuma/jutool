@@ -76,6 +76,9 @@ if (reminderData.length) {
 if (canRemoveLegacyReminderKeys) legacyReminderKeys.forEach((key) => localStorage.removeItem(key));
 const scheduleModes = ["normal", "short", "test"];
 const BELL_COUNTDOWN_SECONDS = 41;
+const ONE_MINUTE_NOTIFICATION_KEY = "ju-count-one-minute-notification";
+let oneMinuteNotificationEnabled = localStorage.getItem(ONE_MINUTE_NOTIFICATION_KEY) === "true";
+let notifiedPeriodKey = "";
 const RAINBOW_SPEED_STORAGE_KEY = "ju-count-rainbow-speed";
 const RAINBOW_DIRECTION_STORAGE_KEY = "ju-count-rainbow-direction";
 const RAINBOW_COLORS_STORAGE_KEY = "ju-count-rainbow-colors";
@@ -101,6 +104,41 @@ function normalizeSchedules(schedules) {
     schedules[mode] = schedules[mode].filter((period) => !period.isBreak || period.name === "昼休み");
   });
   return schedules;
+}
+
+if (window.location.hash.startsWith("#ju-share=")) {
+  try {
+    const shared = JSON.parse(decodeURIComponent(window.location.hash.slice("#ju-share=".length)));
+    if (shared && shared.format === "ju-tools-share" && shared.version === 1 && shared.type === "count-schedule") {
+      const imported = shared.data;
+      if (!imported || scheduleModes.some((mode) => !Array.isArray(imported[mode]) || imported[mode].length > 50)) {
+        throw new TypeError("共有された校時表の形式が正しくありません。");
+      }
+      const schedules = {};
+      scheduleModes.forEach((mode) => {
+        schedules[mode] = imported[mode].map((period) => ({
+          name: String(period.name || "").slice(0, 60),
+          start: String(period.start || ""),
+          end: String(period.end || ""),
+          ...(period.isBreak ? { isBreak: true } : {})
+        }));
+        const sorted = schedules[mode].slice().sort((a, b) => a.start.localeCompare(b.start));
+        if (schedules[mode].some((period) => !period.name || !/^\d{2}:\d{2}$/.test(period.start)
+          || !/^\d{2}:\d{2}$/.test(period.end) || period.start >= period.end)
+          || sorted.some((period, index) => index > 0 && period.start < sorted[index - 1].end)) {
+          throw new TypeError("共有された校時表に不正な時刻または重複があります。");
+        }
+      });
+      if (window.confirm("共有された校時表をこの端末に読み込みますか？既存の校時表は置き換わります。")) {
+        localStorage.setItem(scheduleStorageKey, JSON.stringify(schedules));
+      }
+    }
+    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+  } catch (error) {
+    console.error("共有された校時表を読み込めませんでした。", error);
+    window.alert(`校時表を読み込めませんでした: ${error.message || error}`);
+    window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+  }
 }
 
 const storedSchedules = localStorage.getItem(scheduleStorageKey);
@@ -142,7 +180,14 @@ if (storedRainbowColors) {
 }
 const storedCrackerLevel = localStorage.getItem(CRACKER_LEVEL_STORAGE_KEY);
 const savedCrackerLevel = Object.hasOwn(CRACKER_LEVEL_COUNTS, storedCrackerLevel) ? storedCrackerLevel : "normal";
-const savedDarkMode = localStorage.getItem("ju-count-dark-mode") === "true";
+const darkModeStorageKey = "ju-tools-dark-mode";
+const legacyDarkMode = localStorage.getItem("ju-count-dark-mode");
+if (localStorage.getItem(darkModeStorageKey) === null && legacyDarkMode !== null) {
+  localStorage.setItem(darkModeStorageKey, legacyDarkMode);
+}
+const savedTheme = localStorage.getItem("ju-tools-theme")
+  || (localStorage.getItem(darkModeStorageKey) === "true" ? "dark" : "light");
+const savedDarkMode = savedTheme === "dark";
 
 const elements = {
   date: document.querySelector("#current-date"),
@@ -215,6 +260,8 @@ const settings = {
   crackerSettingsClose: document.querySelector("#cracker-settings-close"),
   crackerLevel: document.querySelector("#cracker-level"),
   crackerPreview: document.querySelector("#cracker-preview"),
+  notificationToggle: document.querySelector("#countdown-notification-toggle"),
+  notificationStatus: document.querySelector("#countdown-notification-status"),
   customColor: document.querySelector("#custom-theme-color")
 };
 
@@ -342,8 +389,18 @@ function showConfetti(count) {
 
 function setDarkMode(enabled) {
   document.body.classList.toggle("dark-mode", enabled);
+  document.body.classList.remove("sepia-mode");
   settings.darkMode.checked = enabled;
-  localStorage.setItem("ju-count-dark-mode", String(enabled));
+  localStorage.setItem(darkModeStorageKey, String(enabled));
+  localStorage.setItem("ju-tools-theme", enabled ? "dark" : "light");
+}
+
+function setSepiaMode(enabled) {
+  document.body.classList.toggle("sepia-mode", enabled);
+  document.body.classList.remove("dark-mode");
+  settings.darkMode.checked = false;
+  localStorage.setItem(darkModeStorageKey, "false");
+  localStorage.setItem("ju-tools-theme", enabled ? "sepia" : "light");
 }
 
 function toggleSettings(open) {
@@ -496,6 +553,14 @@ function dateAtTime(date, time) {
 function formatRemaining(totalSeconds) {
   const seconds = Math.max(0, Math.floor(totalSeconds));
   return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+function dateKeyForNotification(date) {
+  return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+}
+
+function updateNotificationToggle() {
+  settings.notificationToggle.textContent = oneMinuteNotificationEnabled ? "通知を無効化" : "通知を有効化";
 }
 
 function isLessonPeriod(period) {
@@ -740,6 +805,7 @@ function closeModeOnboarding() {
 
 function update() {
   const now = new Date();
+  updateLessonContext(now);
   const schedule = schoolSchedules[currentMode];
   const nowMinutes = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
   const activeIndex = schedule.findIndex((period) => nowMinutes >= timeToMinutes(period.start) && nowMinutes < timeToMinutes(period.end));
@@ -753,6 +819,30 @@ function update() {
 
   if (previousLesson && (!activeLesson || activeLesson.start !== previousLesson.start || activeLesson.end !== previousLesson.end)) {
     if (now >= dateAtTime(now, previousLesson.end)) celebrateClassEnd();
+  }
+
+  function updateLessonContext(now) {
+    const output = document.querySelector("#lesson-context");
+    try {
+      const stored = JSON.parse(localStorage.getItem("ju-time-schedule") || "[]");
+      if (!Array.isArray(stored)) throw new TypeError("時間割の形式が正しくありません。");
+      const lessons = stored.filter((lesson) => lesson && lesson.day === now.getDay()
+        && /^\d{2}:\d{2}$/.test(lesson.start || "") && /^\d{2}:\d{2}$/.test(lesson.end || ""))
+        .sort((a, b) => a.start.localeCompare(b.start));
+      const currentTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      const current = lessons.find((lesson) => lesson.start <= currentTime && currentTime < lesson.end);
+      const next = lessons.find((lesson) => lesson.start > currentTime);
+      if (current) {
+        output.textContent = `授業: ${current.subject}${current.room ? ` · 教室 ${current.room}` : ""}${current.items ? ` · 持ち物 ${current.items}` : ""}`;
+      } else if (next) {
+        output.textContent = `次の授業: ${next.subject}（${next.start}）${next.room ? ` · 教室 ${next.room}` : ""}${next.items ? ` · 持ち物 ${next.items}` : ""}`;
+      } else {
+        output.textContent = lessons.length ? "今日の授業は終了しました。" : "ju!timeで時間割を登録すると教科・教室・持ち物を表示します。";
+      }
+    } catch (error) {
+      console.warn("ju!timeの授業情報を表示できませんでした。", error);
+      output.textContent = "ju!timeの授業情報を読み込めませんでした。";
+    }
   }
   previousLesson = activeLesson;
 
@@ -773,6 +863,25 @@ function update() {
     const bellRemaining = remaining - BELL_COUNTDOWN_SECONDS;
     elements.bellCountdown.hidden = false;
     elements.bellCountdown.textContent = bellRemaining >= 0 ? `チャイムまで: ${Math.ceil(bellRemaining)}秒` : "チャイム済み";
+    if (oneMinuteNotificationEnabled && activeLesson && remaining <= 60 && remaining > 0 && "Notification" in window && Notification.permission === "granted") {
+      const periodKey = `${dateKeyForNotification(now)}-${currentMode}-${active.start}-${active.end}`;
+      if (notifiedPeriodKey !== periodKey) {
+        notifiedPeriodKey = periodKey;
+        const message = `${active.name}の終了まであと1分です。`;
+        try {
+          const notificationRequest = typeof window.juToolsNotify === "function"
+            ? window.juToolsNotify("ju!count", message)
+            : Promise.resolve(new Notification("ju!count", { body: message, silent: localStorage.getItem("ju-tools-quiet-mode") === "true" }));
+          notificationRequest.catch((error) => {
+            console.warn("残り1分の通知を表示できませんでした。", error);
+            settings.notificationStatus.textContent = "通知を表示できませんでした。ブラウザーの設定を確認してください。";
+          });
+        } catch (error) {
+          console.warn("残り1分の通知を表示できませんでした。", error);
+          settings.notificationStatus.textContent = "通知を表示できませんでした。ブラウザーの設定を確認してください。";
+        }
+      }
+    }
     if (active.isBreak) elements.statusCard.classList.add("is-break");
     document.title = `[${formatRemaining(remaining)}] ${active.name} - ju!count`;
   } else if (next) {
@@ -821,7 +930,38 @@ settings.overlay.addEventListener("click", (event) => {
 });
 settings.darkMode.addEventListener("change", (event) => setDarkMode(event.target.checked));
 settings.themeButton.addEventListener("click", () => {
-  setDarkMode(!document.body.classList.contains("dark-mode"));
+  const current = localStorage.getItem("ju-tools-theme") || "light";
+  if (current === "light") setDarkMode(true);
+  else if (current === "dark") setSepiaMode(true);
+  else setSepiaMode(false);
+});
+settings.notificationToggle.addEventListener("click", async () => {
+  if (oneMinuteNotificationEnabled) {
+    oneMinuteNotificationEnabled = false;
+    localStorage.setItem(ONE_MINUTE_NOTIFICATION_KEY, "false");
+    settings.notificationStatus.textContent = "残り1分の通知を無効にしました。";
+  } else if (!("Notification" in window)) {
+    settings.notificationStatus.textContent = "このブラウザーは通知に対応していません。";
+  } else {
+    try {
+      const permission = Notification.permission === "granted"
+        ? "granted"
+        : await Notification.requestPermission();
+      if (permission === "granted") {
+        oneMinuteNotificationEnabled = true;
+        localStorage.setItem(ONE_MINUTE_NOTIFICATION_KEY, "true");
+        settings.notificationStatus.textContent = "残り1分の通知を有効にしました。";
+      } else {
+        settings.notificationStatus.textContent = permission === "denied"
+          ? "通知が許可されていません。ブラウザー設定を確認してください。"
+          : "通知は有効になりませんでした。";
+      }
+    } catch (error) {
+      console.warn("通知の許可を取得できませんでした。", error);
+      settings.notificationStatus.textContent = "通知は有効になりませんでした。";
+    }
+  }
+  updateNotificationToggle();
 });
 document.querySelectorAll(".color-option").forEach((option) => {
   option.addEventListener("click", () => setThemeColor(option.dataset.color));
@@ -884,6 +1024,24 @@ settings.scheduleCsvFile.addEventListener("change", async () => {
     settings.scheduleCsvFile.value = "";
   }
 });
+document.querySelector("#count-schedule-share").addEventListener("click", async () => {
+  try {
+    const url = new URL("jucount.html", window.location.href);
+    url.hash = `ju-share=${encodeURIComponent(JSON.stringify({
+      format: "ju-tools-share",
+      version: 1,
+      type: "count-schedule",
+      data: schoolSchedules
+    }))}`;
+    if (url.href.length > 6000) throw new RangeError("校時表の共有リンクが長すぎます。時限数を減らしてください。");
+    if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(url.href);
+    else window.prompt("共有リンクをコピーしてください。", url.href);
+    settings.editorMessage.textContent = "校時表の共有リンクを作成しました。相手がリンクを開くと、確認後に校時表が読み込まれます。";
+  } catch (error) {
+    console.error("校時表の共有リンクを作成できませんでした。", error);
+    settings.editorMessage.textContent = `共有リンクを作成できませんでした: ${error.message || error}`;
+  }
+});
 settings.scheduleEditor.addEventListener("change", updateEditorSchedule);
 settings.scheduleEditor.addEventListener("click", (event) => {
   if (!event.target.classList.contains("remove-period-button")) return;
@@ -933,6 +1091,7 @@ appUi.taskForm.addEventListener("submit", (event) => {
 });
 window.addEventListener("storage", (event) => {
   if (event.key === taskStorageKey || event.key === memoStorageKey) renderSavedTasks();
+  if (event.key === "ju-time-schedule") updateLessonContext(new Date());
 });
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !settings.crackerOverlay.hidden) {
@@ -950,9 +1109,29 @@ setRainbowSpeed(savedRainbowSpeed);
 setRainbowDirection(savedRainbowDirection);
 setRainbowColors(savedRainbowColors);
 setCrackerLevel(savedCrackerLevel);
-setDarkMode(savedDarkMode);
+if (savedTheme === "sepia") setSepiaMode(true);
+else setDarkMode(savedDarkMode);
+updateNotificationToggle();
 setMode(currentMode);
 syncTasksToReminders(JSON.parse(localStorage.getItem(taskStorageKey) || "[]"));
 renderSavedTasks();
 if (!savedMode) settings.modeOnboarding.hidden = false;
 setInterval(update, 1000);
+
+const fullscreenClockButton = document.querySelector("#clock-fullscreen-toggle");
+const statusCard = document.querySelector(".status-card");
+fullscreenClockButton.addEventListener("click", async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await statusCard.requestFullscreen();
+  } catch (error) {
+    console.error("時計を全画面表示できませんでした。", error);
+    elements.next.textContent = `全画面表示に失敗しました: ${error.message || error}`;
+  }
+});
+document.addEventListener("fullscreenchange", () => {
+  const enabled = document.fullscreenElement === statusCard;
+  document.body.classList.toggle("clock-fullscreen-mode", enabled);
+  fullscreenClockButton.setAttribute("aria-pressed", String(enabled));
+  fullscreenClockButton.textContent = enabled ? "全画面表示を終了" : "時計を全画面表示";
+});

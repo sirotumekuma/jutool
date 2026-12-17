@@ -3,8 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e8590c">
   <meta name="description" content="ju!tools - 学校生活を支えるツール">
   <title>ju!tools</title>
+  <link rel="manifest" href="ju-tools.webmanifest">
   <link rel="stylesheet" href="jutools.css">
   <link rel="stylesheet" href="tool-preferences.css">
 </head>
@@ -62,6 +64,9 @@
       <a href="index.html">ju!count</a>
       <a href="memo.html">ju!memo</a>
       <a href="ju-reminder.html">ju!reminder</a>
+      <a href="ju-tools.html?app=time">ju!time</a>
+      <a href="ju-tools.html?app=attendance">ju!attendance</a>
+      <a href="ju-tools.html?app=calc">ju!calc</a>
     </nav>
   </aside>
   <script>
@@ -69,12 +74,17 @@
     const menu = document.querySelector("#tool-menu");
     const menuClose = document.querySelector("#menu-close");
     const themeButton = document.querySelector("#tool-theme-button");
-    const savedTheme = localStorage.getItem("ju-tools-dark-mode") === "true";
-    document.body.classList.toggle("dark-mode", savedTheme);
+    const applyTheme = (theme) => {
+      document.body.classList.toggle("dark-mode", theme === "dark");
+      document.body.classList.toggle("sepia-mode", theme === "sepia");
+      localStorage.setItem("ju-tools-theme", theme);
+      localStorage.setItem("ju-tools-dark-mode", String(theme === "dark"));
+    };
+    const savedTheme = localStorage.getItem("ju-tools-theme") || (localStorage.getItem("ju-tools-dark-mode") === "true" ? "dark" : "light");
+    applyTheme(["light", "dark", "sepia"].includes(savedTheme) ? savedTheme : "light");
     themeButton.addEventListener("click", () => {
-      const enabled = !document.body.classList.contains("dark-mode");
-      document.body.classList.toggle("dark-mode", enabled);
-      localStorage.setItem("ju-tools-dark-mode", String(enabled));
+      const current = localStorage.getItem("ju-tools-theme") || "light";
+      applyTheme(current === "light" ? "dark" : current === "dark" ? "sepia" : "light");
     });
     const toggleMenu = (open) => {
       menu.classList.toggle("is-open", open);
@@ -89,5 +99,7 @@
     });
   </script>
   <script src="tool-preferences.js"></script>
+  <script src="ju-tools-ui.js"></script>
+  <script src="ju-tools-pwa.js"></script>
 </body>
 </html>
