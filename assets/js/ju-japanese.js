@@ -2,7 +2,7 @@
   "use strict";
 
   const antonymKey = "ju-japanese-antonyms";
-  const builtInPairs = [
+  const fallbackPairs = [
     ["大きい", "小さい"], ["明るい", "暗い"], ["長い", "短い"], ["高い", "低い"],
     ["速い", "遅い"], ["強い", "弱い"], ["暑い", "寒い"], ["熱い", "冷たい"],
     ["新しい", "古い"], ["良い", "悪い"], ["多い", "少ない"], ["上", "下"],
@@ -14,6 +14,27 @@
     ["得意", "苦手"], ["勝つ", "負ける"], ["元気", "病気"], ["笑う", "泣く"],
     ["買う", "売る"], ["開く", "閉じる"], ["立つ", "座る"], ["上げる", "下げる"]
   ];
+
+  let builtInPairs = fallbackPairs;
+  let antonymPairsLoaded = false;
+
+  async function loadBuiltInPairs() {
+    if (antonymPairsLoaded) return;
+    antonymPairsLoaded = true;
+    try {
+      const response = await fetch("assets/data/ju-japanese-antonyms.json", { cache: "no-cache" });
+      if (!response.ok) throw new Error(`対義語辞書を読み込めませんでした (${response.status})`);
+      const data = await response.json();
+      if (!Array.isArray(data) || data.some((pair) => !Array.isArray(pair) || pair.length !== 2
+        || pair.some((word) => typeof word !== "string" || !word.trim()))) {
+        throw new TypeError("対義語辞書の形式が正しくありません。");
+      }
+      builtInPairs = data.map((pair) => pair.map((word) => normalizeWord(word)));
+      if (wordInput.value) showAntonym(wordInput.value);
+    } catch (error) {
+      console.warn(error.message || error);
+    }
+  }
 
   const wordInput = document.querySelector("#antonym-word");
   const form = document.querySelector("#antonym-form");
@@ -124,4 +145,6 @@
     const current = localStorage.getItem("ju-tools-theme") || "light";
     applyTheme(current === "light" ? "dark" : current === "dark" ? "sepia" : "light");
   });
+
+  loadBuiltInPairs();
 })();

@@ -20,6 +20,7 @@ const APP_SHELL = [
   "./assets/js/script.js",
   "./assets/js/ju-tools.js",
   "./assets/js/ju-japanese.js",
+  "./assets/data/ju-japanese-antonyms.json",
   "./assets/js/i18n.js",
   "./assets/js/maintenance.js",
   "./assets/js/external-link-confirm.js",
