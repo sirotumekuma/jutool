@@ -6,10 +6,10 @@
   <meta name="description" content="ju!memo">
   <meta name="theme-color" content="#e8590c">
   <title>ju!memo - ju!tools</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="alternate icon" type="image/png" href="jutools.png">
+  <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
+  <link rel="alternate icon" type="image/png" href="assets/images/jutools.png">
   <link rel="manifest" href="ju-tools.webmanifest">
-  <link rel="stylesheet" href="memo.css">
+  <link rel="stylesheet" href="assets/css/memo.css">
 </head>
 <body class="memo-page">
   <main class="memo-app">
@@ -30,6 +30,7 @@
       <div id="memo-tags" class="memo-tags" role="group" aria-label="タグで絞り込み"></div>
       <div class="memo-toolbar__actions">
         <button id="memo-trash-toggle" type="button" aria-pressed="false">🗑 ゴミ箱</button>
+        <button id="memo-share-selected" type="button" hidden>選択メモを共有</button>
         <span>ショートカット: Nで新しいメモ</span>
       </div>
       <p id="memo-status" class="memo-status" role="status"></p>
@@ -37,6 +38,33 @@
     <section id="memo-grid" class="memo-grid"></section>
     <section id="memo-trash-panel" class="memo-trash-panel" hidden aria-labelledby="memo-trash-title"><h2 id="memo-trash-title">ゴミ箱（30日で自動削除）</h2><div id="memo-trash-list"></div></section>
   </main>
+  <dialog id="memo-add-dialog" class="memo-dialog" aria-labelledby="memo-add-dialog-title">
+    <form method="dialog" class="memo-dialog__panel">
+      <div class="memo-dialog__header"><h2 id="memo-add-dialog-title">メモを追加</h2><button value="cancel" aria-label="閉じる">×</button></div>
+      <p>メモの種類を選んでください。</p>
+      <div class="memo-dialog__actions">
+        <button id="memo-add-text" type="button" value="text">テキスト</button>
+        <button id="memo-add-drawing" type="button" value="drawing">手書き</button>
+        <button id="memo-add-image" type="button" value="image">画像</button>
+      </div>
+      <input id="memo-add-image-input" type="file" accept="image/*" hidden>
+    </form>
+  </dialog>
+  <dialog id="memo-template-dialog" class="memo-dialog" aria-labelledby="memo-template-dialog-title">
+    <form method="dialog" class="memo-dialog__panel">
+      <div class="memo-dialog__header"><h2 id="memo-template-dialog-title">定型文の追加方法</h2><button value="cancel" aria-label="閉じる">×</button></div>
+      <p>現在の入力があります。定型文をどのように反映しますか？</p>
+      <div class="memo-dialog__actions">
+        <button id="memo-template-overwrite" type="button" value="overwrite">上書き</button>
+        <button id="memo-template-append" type="button" value="append">追加</button>
+        <button value="cancel">キャンセル</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="memo-drawing-fullscreen" class="memo-drawing-fullscreen" aria-labelledby="memo-drawing-fullscreen-title">
+    <div class="memo-drawing-fullscreen__header"><h2 id="memo-drawing-fullscreen-title">手書きメモ</h2><div><button id="memo-drawing-fullscreen-clear" type="button">消去</button><button id="memo-drawing-fullscreen-close" type="button">閉じる</button></div></div>
+    <canvas id="memo-drawing-fullscreen-canvas" aria-label="全画面手書きメモ"></canvas>
+  </dialog>
   <aside id="memo-menu" class="tool-menu" aria-hidden="true">
     <div class="tool-menu__header">
       <strong>メニュー</strong>
@@ -55,6 +83,7 @@
       <a href="ju-tools.html?app=time">ju!time</a>
       <a href="ju-tools.html?app=attendance">ju!attendance</a>
       <a href="ju-tools.html?app=calc">ju!calc</a>
+      <a href="ju-japanese.html">ju!japanese</a>
       <a href="privacy.html">プライバシーポリシー</a>
       <a href="terms.html">利用規約</a>
       <a data-confirm-external href="https://sirotumekuma.github.io/sirotume-lab/" target="_blank" rel="noopener noreferrer">sirotume-lab 2026</a>
@@ -105,6 +134,9 @@
     };
     let activeTag = "";
     let showTrash = false;
+    const selectedMemoIndexes = new Set();
+    let templatePending = null;
+    let fullscreenDrawingIndex = null;
     const escapeMemo = (value) => String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const readMemos = () => {
       try {
@@ -204,8 +236,8 @@
         return matchesText && matchesTag;
       }).sort((a, b) => Number(b.memo.pinned) - Number(a.memo.pinned));
       grid.innerHTML = visible.length ? visible.map(({ memo, index }) => `
-        <article class="memo-card memo-card--${memo.color.slice(1)}${memo.pinned ? " is-pinned" : ""}" style="--memo-color:${memo.color}">
-          <div class="memo-card__topline"><span class="memo-card__number">${String(index + 1).padStart(2, "0")}${memo.pinned ? " · 📌" : ""}</span><div class="memo-color-picker" role="group" aria-label="メモの色">${memoColors.map((color) => `<button type="button" class="memo-color${memo.color === color ? " is-selected" : ""}" data-color="${color}" data-index="${index}" style="--swatch:${color}" aria-label="色を変更"></button>`).join("")}</div></div>
+        <article class="memo-card memo-card--${memo.color.slice(1)}${memo.pinned ? " is-pinned" : ""}" draggable="true" data-card-index="${index}" style="--memo-color:${memo.color}">
+          <div class="memo-card__topline"><label class="memo-selection"><input type="checkbox" data-memo-select="${index}" ${selectedMemoIndexes.has(index) ? "checked" : ""}>選択</label><span class="memo-card__number">${String(index + 1).padStart(2, "0")}${memo.pinned ? " · 📌" : ""}</span><div class="memo-color-picker" role="group" aria-label="メモの色">${memoColors.map((color) => `<button type="button" class="memo-color${memo.color === color ? " is-selected" : ""}" data-color="${color}" data-index="${index}" style="--swatch:${color}" aria-label="色を変更"></button>`).join("")}</div></div>
           <input class="memo-card__title" data-index="${index}" value="${escapeMemo(memo.title)}" placeholder="新しいメモ" aria-label="メモのタイトル">
           <textarea class="memo-card__body" data-index="${index}" aria-label="メモの内容" placeholder="ここに書き残す...">${escapeMemo(memo.body)}</textarea>
           <select class="memo-template" data-template="${index}" aria-label="定型文を挿入"><option value="">定型文を追加...</option><option value="class">授業メモ</option><option value="study">学習記録</option><option value="meeting">打ち合わせ</option><option value="idea">アイデア</option></select>
@@ -218,13 +250,13 @@
           </div>
           <div class="memo-images" data-images="${index}">${memo.images.map((image, imageIndex) => `<div class="memo-image-item"><img class="memo-image" src="${image}" alt="添付画像 ${imageIndex + 1}"><button type="button" data-image-delete="${imageIndex}" data-index="${index}" aria-label="画像を削除">×</button></div>`).join("")}</div>
           <details class="memo-drawing-details"><summary>手書きメモを開く</summary><canvas class="memo-drawing" width="600" height="180" data-drawing="${index}" aria-label="手書きメモ"></canvas>
-            <div class="memo-drawing-tools"><button type="button" data-drawing-clear="${index}">手書きを消去</button></div>
+            <div class="memo-drawing-tools"><button type="button" data-drawing-fullscreen="${index}">全画面で記入</button><button type="button" data-drawing-clear="${index}">手書きを消去</button></div>
           </details>
           <label class="memo-image-add">画像を追加<input type="file" data-image-input="${index}" accept="image/*" hidden></label>
           <div class="memo-preview"><span class="memo-preview__label">プレビュー</span><div class="memo-preview__content" data-memo-preview="${index}"></div></div>
           <div class="memo-tag-editor"><span>#</span><input class="memo-card__tags" data-index="${index}" value="${escapeMemo(memo.tags.join(", "))}" placeholder="タグを追加（例: 学校, アイデア）" aria-label="タグ"></div>
           <div class="memo-card__chips">${memo.tags.map((tag) => `<button type="button" class="memo-chip" data-tag="${escapeMemo(tag)}">#${escapeMemo(tag)}</button>`).join("")}</div>
-          <div class="memo-card__footer"><label><input type="checkbox" data-reflect="${index}" ${memo.reflect ? "checked" : ""}> ju!countに反映</label><button type="button" data-pin="${index}" aria-pressed="${memo.pinned}">${memo.pinned ? "📌 固定解除" : "📌 ピン留め"}</button><button type="button" data-move="up" data-index="${index}" aria-label="メモを上へ">↑</button><button type="button" data-move="down" data-index="${index}" aria-label="メモを下へ">↓</button><button type="button" data-share="${index}">共有リンク</button><button type="button" data-delete="${index}">削除</button></div>
+          <div class="memo-card__footer"><label><input type="checkbox" data-reflect="${index}" ${memo.reflect ? "checked" : ""}> ju!countに反映</label><button type="button" data-pin="${index}" aria-pressed="${memo.pinned}">${memo.pinned ? "📌 固定解除" : "📌 ピン留め"}</button><button type="button" data-share="${index}">共有リンク</button><button type="button" data-delete="${index}">削除</button></div>
         </article>
       `).join("") : `<div class="memo-empty-state"><strong>${query || activeTag ? "見つかりませんでした" : "まだメモがありません"}</strong><span>${query || activeTag ? "検索条件やタグを変えてみてください。" : "＋ボタンから最初のメモを作りましょう。"}</span></div>`;
       grid.querySelectorAll(".memo-preview__content").forEach((preview) => {
@@ -260,12 +292,147 @@
       memos[index][field] = value;
       writeMemos(memos);
     }
-    document.querySelector("#memo-add").addEventListener("click", () => {
+    function addMemo(mode = "text") {
       const memos = readMemos();
       memos.unshift({ title: "", body: "", reflect: false, color: "#ffffff", tags: [], pinned: false, images: [], drawing: "" });
       if (!writeMemos(memos)) return;
       renderMemos();
-      document.querySelector(".memo-card__title").focus();
+      if (mode === "drawing") {
+        const details = document.querySelector(".memo-drawing-details");
+        if (details) details.open = true;
+        window.setTimeout(() => openFullscreenDrawing(0), 50);
+      } else if (mode === "text") {
+        document.querySelector(".memo-card__title").focus();
+      }
+    }
+    document.querySelector("#memo-add").addEventListener("click", () => {
+      document.querySelector("#memo-add-dialog").showModal();
+    });
+    document.querySelector("#memo-add-text").addEventListener("click", () => {
+      document.querySelector("#memo-add-dialog").close();
+      addMemo("text");
+    });
+    document.querySelector("#memo-add-drawing").addEventListener("click", () => {
+      document.querySelector("#memo-add-dialog").close();
+      addMemo("drawing");
+    });
+    document.querySelector("#memo-add-image").addEventListener("click", () => {
+      document.querySelector("#memo-add-dialog").close();
+      document.querySelector("#memo-add-image-input").click();
+    });
+    document.querySelector("#memo-add-image-input").addEventListener("change", (event) => {
+      const file = event.target.files[0];
+      event.target.value = "";
+      if (!file) return;
+      addMemo("text");
+      addImageToMemo(0, file);
+    });
+    document.querySelector("#memo-template-overwrite").addEventListener("click", () => {
+      if (!templatePending) return;
+      templatePending.textarea.value = templatePending.template;
+      saveMemoField(templatePending.index, "body", templatePending.textarea.value);
+      renderMemoPreview(grid.querySelector(`.memo-preview__content[data-memo-preview="${templatePending.index}"]`), templatePending.textarea.value, templatePending.index);
+      templatePending = null;
+      document.querySelector("#memo-template-dialog").close();
+    });
+    document.querySelector("#memo-template-append").addEventListener("click", () => {
+      if (!templatePending) return;
+      templatePending.textarea.value = `${templatePending.textarea.value.replace(/\s+$/, "")}\n\n${templatePending.template}`;
+      saveMemoField(templatePending.index, "body", templatePending.textarea.value);
+      renderMemoPreview(grid.querySelector(`.memo-preview__content[data-memo-preview="${templatePending.index}"]`), templatePending.textarea.value, templatePending.index);
+      templatePending = null;
+      document.querySelector("#memo-template-dialog").close();
+    });
+    function addImageToMemo(index, file) {
+      if (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) {
+        memoStatus.textContent = "画像は5MB以下の画像ファイルを選んでください。";
+        memoStatus.dataset.error = "true";
+        return;
+      }
+      const reader = new FileReader();
+      reader.addEventListener("load", () => {
+        const image = new Image();
+        image.addEventListener("load", () => {
+          const scale = Math.min(1, 1200 / Math.max(image.naturalWidth, image.naturalHeight));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+          canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+          const context = canvas.getContext("2d");
+          context.fillStyle = "#fff";
+          context.fillRect(0, 0, canvas.width, canvas.height);
+          context.drawImage(image, 0, 0, canvas.width, canvas.height);
+          const memos = readMemos();
+          if (!Array.isArray(memos[index].images)) memos[index].images = [];
+          if (memos[index].images.length >= 5) {
+            memoStatus.textContent = "1つのメモに添付できる画像は5枚までです。";
+            memoStatus.dataset.error = "true";
+            return;
+          }
+          memos[index].images.push(canvas.toDataURL("image/jpeg", 0.78));
+          if (writeMemos(memos)) {
+            memoStatus.textContent = "画像を保存しました。";
+            memoStatus.dataset.error = "false";
+            renderMemos();
+          }
+        }, { once: true });
+        image.src = String(reader.result);
+      }, { once: true });
+      reader.readAsDataURL(file);
+    }
+    function openFullscreenDrawing(index) {
+      fullscreenDrawingIndex = index;
+      const dialog = document.querySelector("#memo-drawing-fullscreen");
+      const canvas = document.querySelector("#memo-drawing-fullscreen-canvas");
+      dialog.showModal();
+      canvas.width = Math.max(1, canvas.clientWidth);
+      canvas.height = Math.max(1, canvas.clientHeight);
+      const memos = readMemos();
+      if (memos[index]?.drawing) {
+        const image = new Image();
+        image.onload = () => canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+        image.src = memos[index].drawing;
+      }
+    }
+    const fullscreenCanvas = document.querySelector("#memo-drawing-fullscreen-canvas");
+    let fullscreenDrawingActive = false;
+    fullscreenCanvas.addEventListener("pointerdown", (event) => {
+      fullscreenDrawingActive = true;
+      const context = fullscreenCanvas.getContext("2d");
+      const bounds = fullscreenCanvas.getBoundingClientRect();
+      context.beginPath();
+      context.moveTo(event.clientX - bounds.left, event.clientY - bounds.top);
+      context.strokeStyle = document.body.classList.contains("dark-mode") ? "#fff" : "#28231f";
+      context.lineWidth = 4;
+      context.lineCap = "round";
+      context.lineJoin = "round";
+      fullscreenCanvas.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+    fullscreenCanvas.addEventListener("pointermove", (event) => {
+      if (!fullscreenDrawingActive) return;
+      const bounds = fullscreenCanvas.getBoundingClientRect();
+      fullscreenCanvas.getContext("2d").lineTo(event.clientX - bounds.left, event.clientY - bounds.top);
+      fullscreenCanvas.getContext("2d").stroke();
+    });
+    fullscreenCanvas.addEventListener("pointerup", () => {
+      if (!fullscreenDrawingActive) return;
+      fullscreenDrawingActive = false;
+      if (fullscreenDrawingIndex === null) return;
+      const memos = readMemos();
+      memos[fullscreenDrawingIndex].drawing = fullscreenCanvas.toDataURL("image/png");
+      writeMemos(memos);
+      renderMemos();
+    });
+    document.querySelector("#memo-drawing-fullscreen-close").addEventListener("click", () => {
+      document.querySelector("#memo-drawing-fullscreen").close();
+    });
+    document.querySelector("#memo-drawing-fullscreen-clear").addEventListener("click", () => {
+      fullscreenCanvas.getContext("2d").clearRect(0, 0, fullscreenCanvas.width, fullscreenCanvas.height);
+      if (fullscreenDrawingIndex !== null) {
+        const memos = readMemos();
+        memos[fullscreenDrawingIndex].drawing = "";
+        writeMemos(memos);
+      }
     });
     function applyMemoFormat(index, format) {
       const textarea = grid.querySelector(`.memo-card__body[data-index="${index}"]`);
@@ -300,14 +467,25 @@
       }
     });
     grid.addEventListener("change", (event) => {
+      if (event.target.dataset.memoSelect !== undefined) {
+        const index = Number(event.target.dataset.memoSelect);
+        if (event.target.checked) selectedMemoIndexes.add(index);
+        else selectedMemoIndexes.delete(index);
+        document.querySelector("#memo-share-selected").hidden = selectedMemoIndexes.size === 0;
+      }
       if (event.target.dataset.template !== undefined && event.target.value) {
         const index = Number(event.target.dataset.template);
         const textarea = grid.querySelector(`.memo-card__body[data-index="${index}"]`);
         const template = templates[event.target.value];
         if (template) {
-          textarea.value = textarea.value.trim() ? `${textarea.value.replace(/\s+$/, "")}\n\n${template}` : template;
-          saveMemoField(index, "body", textarea.value);
-          renderMemoPreview(grid.querySelector(`.memo-preview__content[data-memo-preview="${index}"]`), textarea.value, index);
+          templatePending = { index, template, textarea };
+          if (textarea.value.trim()) {
+            document.querySelector("#memo-template-dialog").showModal();
+          } else {
+            textarea.value = template;
+            saveMemoField(index, "body", textarea.value);
+            renderMemoPreview(grid.querySelector(`.memo-preview__content[data-memo-preview="${index}"]`), textarea.value, index);
+          }
         }
         event.target.value = "";
       }
@@ -315,48 +493,7 @@
         const file = event.target.files[0];
         const index = Number(event.target.dataset.imageInput);
         event.target.value = "";
-        if (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) {
-          memoStatus.textContent = "画像は5MB以下の画像ファイルを選んでください。";
-          memoStatus.dataset.error = "true";
-          return;
-        }
-        const reader = new FileReader();
-        reader.addEventListener("load", () => {
-          const image = new Image();
-          image.addEventListener("load", () => {
-            const scale = Math.min(1, 1200 / Math.max(image.naturalWidth, image.naturalHeight));
-            const canvas = document.createElement("canvas");
-            canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-            canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-            const context = canvas.getContext("2d");
-            context.fillStyle = "#fff";
-            context.fillRect(0, 0, canvas.width, canvas.height);
-            context.drawImage(image, 0, 0, canvas.width, canvas.height);
-            const memos = readMemos();
-            if (!Array.isArray(memos[index].images)) memos[index].images = [];
-            if (memos[index].images.length >= 5) {
-              memoStatus.textContent = "1つのメモに添付できる画像は5枚までです。";
-              memoStatus.dataset.error = "true";
-              return;
-            }
-            memos[index].images.push(canvas.toDataURL("image/jpeg", 0.78));
-            if (writeMemos(memos)) {
-              memoStatus.textContent = "画像を保存しました。この端末のブラウザー内に保存されています。";
-              memoStatus.dataset.error = "false";
-              renderMemos();
-            }
-          }, { once: true });
-          image.addEventListener("error", () => {
-            memoStatus.textContent = "画像を読み込めませんでした。";
-            memoStatus.dataset.error = "true";
-          }, { once: true });
-          image.src = String(reader.result);
-        }, { once: true });
-        reader.addEventListener("error", () => {
-          memoStatus.textContent = "画像ファイルを読み込めませんでした。";
-          memoStatus.dataset.error = "true";
-        }, { once: true });
-        reader.readAsDataURL(file);
+        addImageToMemo(index, file);
       }
       if (event.target.dataset.checklistLine !== undefined) {
         const memos = readMemos();
@@ -410,6 +547,11 @@
         applyMemoFormat(formatButton.closest(".memo-format-toolbar").dataset.memoIndex, formatButton.dataset.format);
         return;
       }
+      const fullscreenButton = event.target.closest("[data-drawing-fullscreen]");
+      if (fullscreenButton) {
+        openFullscreenDrawing(Number(fullscreenButton.dataset.drawingFullscreen));
+        return;
+      }
       const pinButton = event.target.closest("[data-pin]");
       if (pinButton) {
         const memos = readMemos();
@@ -417,18 +559,6 @@
         memos[index].pinned = !memos[index].pinned;
         writeMemos(memos);
         renderMemos();
-        return;
-      }
-      const moveButton = event.target.closest("[data-move]");
-      if (moveButton) {
-        const memos = readMemos();
-        const index = Number(moveButton.dataset.index);
-        const destination = index + (moveButton.dataset.move === "up" ? -1 : 1);
-        if (destination >= 0 && destination < memos.length) {
-          [memos[index], memos[destination]] = [memos[destination], memos[index]];
-          writeMemos(memos);
-          renderMemos();
-        }
         return;
       }
       const shareButton = event.target.closest("[data-share]");
@@ -507,6 +637,62 @@
         renderMemos();
       }
     });
+    grid.addEventListener("dragstart", (event) => {
+      const card = event.target.closest("[data-card-index]");
+      if (!card) return;
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", card.dataset.cardIndex);
+      card.classList.add("is-dragging");
+    });
+    grid.addEventListener("dragover", (event) => {
+      const card = event.target.closest("[data-card-index]");
+      if (!card) return;
+      event.preventDefault();
+      grid.querySelectorAll(".is-drag-over").forEach((item) => item.classList.remove("is-drag-over"));
+      card.classList.add("is-drag-over");
+    });
+    grid.addEventListener("drop", (event) => {
+      const target = event.target.closest("[data-card-index]");
+      if (!target) return;
+      event.preventDefault();
+      const sourceIndex = Number(event.dataTransfer.getData("text/plain"));
+      const targetIndex = Number(target.dataset.cardIndex);
+      if (!Number.isInteger(sourceIndex) || !Number.isInteger(targetIndex) || sourceIndex === targetIndex) return;
+      const memos = readMemos();
+      const [moved] = memos.splice(sourceIndex, 1);
+      memos.splice(targetIndex, 0, moved);
+      if (writeMemos(memos)) renderMemos();
+    });
+    grid.addEventListener("dragend", () => {
+      grid.querySelectorAll(".is-dragging,.is-drag-over").forEach((item) => item.classList.remove("is-dragging", "is-drag-over"));
+    });
+    document.querySelector("#memo-share-selected").addEventListener("click", async () => {
+      const memos = readMemos();
+      const payload = Array.from(selectedMemoIndexes).sort((a, b) => a - b).map((index) => {
+        const memo = normalizeMemo(memos[index]);
+        return { title: memo.title, body: memo.body, tags: memo.tags, color: memo.color };
+      });
+      if (!payload.length) return;
+      const url = new URL("memo.html", window.location.href);
+      url.hash = `ju-share=${encodeURIComponent(JSON.stringify({ format: "ju-tools-share", version: 1, type: "memo-list", data: payload }))}`;
+      if (url.href.length > 6000) {
+        memoStatus.textContent = "共有リンクが長すぎます。選択数または本文を減らしてください。";
+        memoStatus.dataset.error = "true";
+        return;
+      }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(url.href);
+          memoStatus.textContent = `${payload.length}件のメモの共有リンクをコピーしました。`;
+          memoStatus.dataset.error = "false";
+        } else {
+          window.prompt("共有リンクをコピーしてください。", url.href);
+        }
+      } catch (error) {
+        memoStatus.textContent = `共有リンクをコピーできませんでした: ${error.message || error}`;
+        memoStatus.dataset.error = "true";
+      }
+    });
     document.querySelector("#memo-trash-toggle").addEventListener("click", (event) => {
       showTrash = !showTrash;
       event.currentTarget.setAttribute("aria-pressed", String(showTrash));
@@ -563,23 +749,25 @@
     if (window.location.hash.startsWith("#ju-share=")) {
       try {
         const payload = JSON.parse(decodeURIComponent(window.location.hash.slice("#ju-share=".length)));
-        if (payload && payload.format === "ju-tools-share" && payload.version === 1 && payload.type === "memo"
-          && payload.data && typeof payload.data === "object" && !Array.isArray(payload.data)) {
+        if (payload && payload.format === "ju-tools-share" && payload.version === 1
+          && ["memo", "memo-list"].includes(payload.type)) {
           window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
-          if (window.confirm("共有されたメモをこの端末に保存しますか？共有リンクの内容は送信元が選択したものです。")) {
-            const shared = payload.data;
-            const memo = normalizeMemo({
+          const sharedItems = payload.type === "memo-list"
+            ? (Array.isArray(payload.data) ? payload.data : [])
+            : (payload.data && typeof payload.data === "object" && !Array.isArray(payload.data) ? [payload.data] : []);
+          if (sharedItems.length && window.confirm(`共有されたメモ${sharedItems.length > 1 ? `（${sharedItems.length}件）` : ""}をこの端末に保存しますか？共有リンクの内容は送信元が選択したものです。`)) {
+            const incoming = sharedItems.map((shared) => normalizeMemo({
               title: typeof shared.title === "string" ? shared.title.slice(0, 100) : "",
               body: typeof shared.body === "string" ? shared.body.slice(0, 10000) : "",
               tags: Array.isArray(shared.tags) ? shared.tags.filter((tag) => typeof tag === "string").slice(0, 8) : [],
               color: shared.color,
               pinned: false,
               reflect: false
-            });
+            }));
             const memos = readMemos();
-            memos.unshift(memo);
+            memos.unshift(...incoming);
             if (writeMemos(memos)) {
-              memoStatus.textContent = "共有メモを保存しました。";
+              memoStatus.textContent = `${incoming.length}件の共有メモを保存しました。`;
               memoStatus.dataset.error = "false";
             }
           }
@@ -593,10 +781,10 @@
     }
     renderMemos();
   </script>
-  <script src="external-link-confirm.js"></script>
-  <script src="maintenance.js"></script>
-  <script src="i18n.js"></script>
-  <script src="ju-tools-ui.js"></script>
-  <script src="ju-tools-pwa.js"></script>
+  <script src="assets/js/external-link-confirm.js"></script>
+  <script src="assets/js/maintenance.js"></script>
+  <script src="assets/js/i18n.js"></script>
+  <script src="assets/js/ju-tools-ui.js"></script>
+  <script src="assets/js/ju-tools-pwa.js"></script>
 </body>
 </html>

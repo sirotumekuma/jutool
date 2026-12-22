@@ -6,11 +6,11 @@
   <meta name="description" content="ju!tools - 学校生活を支えるツール">
   <meta name="theme-color" content="#e8590c">
   <title>ju!tools</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg">
-  <link rel="alternate icon" type="image/png" href="jutools.png">
+  <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
+  <link rel="alternate icon" type="image/png" href="assets/images/jutools.png">
   <link rel="manifest" href="ju-tools.webmanifest">
-  <link rel="stylesheet" href="jutools.css">
-  <link rel="stylesheet" href="tool-preferences.css">
+  <link rel="stylesheet" href="assets/css/jutools.css">
+  <link rel="stylesheet" href="assets/css/tool-preferences.css">
 </head>
 <body>
   <main class="tool-home">
@@ -140,6 +140,12 @@
         <span class="tool-card__tags"><span>ワンタップ記録</span><span>科目別</span></span>
         <span class="tool-card__bottom"><span>ツールを開く</span><span class="tool-card__arrow" aria-hidden="true">↗</span></span>
       </a>
+      <a class="tool-card tool-card--japanese" href="ju-japanese.html">
+        <span class="tool-card__topline"><span class="tool-card__number">12 / 国語</span><span class="tool-card__icon" aria-hidden="true">文</span></span>
+        <span class="tool-card__copy"><strong>ju!japanese</strong><small>言葉を楽しむ国語ツール</small></span>
+        <span class="tool-card__tags"><span>対義語</span><span>ことば遊び</span></span>
+        <span class="tool-card__bottom"><span>ツールを開く</span><span class="tool-card__arrow" aria-hidden="true">↗</span></span>
+      </a>
       </div>
     </section>
   </main>
@@ -161,6 +167,7 @@
       <a href="ju-tools.html?app=time">ju!time</a>
       <a href="ju-tools.html?app=attendance">ju!attendance</a>
       <a href="ju-tools.html?app=calc">ju!calc</a>
+      <a href="ju-japanese.html">ju!japanese</a>
       <a class="tool-link" href="privacy.html">プライバシーポリシー</a>
       <a class="tool-link" href="terms.html">利用規約</a>
       <a class="tool-link tool-link--external" href="https://sirotumekuma.github.io/sirotume-lab/" target="_blank" rel="noopener noreferrer">sirotume-lab 2026</a>
@@ -203,12 +210,12 @@
       if (event.key === "Escape") toggleMenu(false);
     });
   </script>
-  <script src="external-link-confirm.js"></script>
-  <script src="maintenance.js"></script>
-  <script src="i18n.js"></script>
-  <script src="tool-preferences.js"></script>
-  <script src="ju-tools-ui.js"></script>
-  <script src="ju-tools-home.js"></script>
-  <script src="ju-tools-pwa.js"></script>
+  <script src="assets/js/external-link-confirm.js"></script>
+  <script src="assets/js/maintenance.js"></script>
+  <script src="assets/js/i18n.js"></script>
+  <script src="assets/js/tool-preferences.js"></script>
+  <script src="assets/js/ju-tools-ui.js"></script>
+  <script src="assets/js/ju-tools-home.js"></script>
+  <script src="assets/js/ju-tools-pwa.js"></script>
 </body>
 </html>

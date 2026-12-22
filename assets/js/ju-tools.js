@@ -12,6 +12,8 @@
     study: "ju-study-state",
     studySessions: "ju-study-sessions",
     timetable: "ju-time-schedule",
+    countSchedules: "ju-count-schedules",
+    countMode: "ju-count-mode",
     attendance: "ju-attendance-records",
     testRecords: "ju-calc-tests",
     board: "ju-board-text"
@@ -192,8 +194,13 @@
               <option value="4">木曜日</option><option value="5">金曜日</option><option value="6">土曜日</option><option value="0">日曜日</option>
             </select></label>
             <label>授業名<input id="time-subject" class="ju-app-input" type="text" maxlength="60" required placeholder="例：数学"></label>
-            <label>開始時刻<input id="time-start" class="ju-app-input" type="time" required></label>
-            <label>終了時刻<input id="time-end" class="ju-app-input" type="time" required></label>
+            <label>ju!countの校時から選択<select id="time-count-period" class="ju-app-select">
+              <option value="">校時表を選択して時刻を入力</option>
+            </select></label>
+            <label>開始時刻<input id="time-start" class="ju-app-input" type="time" list="time-start-options" required></label>
+            <label>終了時刻<input id="time-end" class="ju-app-input" type="time" list="time-end-options" required></label>
+            <datalist id="time-start-options"></datalist>
+            <datalist id="time-end-options"></datalist>
             <label>教室・場所（任意）<input id="time-room" class="ju-app-input" type="text" maxlength="60" placeholder="例：3年1組"></label>
             <label>持ち物（任意）<input id="time-items" class="ju-app-input" type="text" maxlength="240" placeholder="例：教科書、ノート"></label>
           </div>
@@ -214,6 +221,9 @@
     const subjectInput = root.querySelector("#time-subject");
     const startInput = root.querySelector("#time-start");
     const endInput = root.querySelector("#time-end");
+    const countPeriodInput = root.querySelector("#time-count-period");
+    const startOptions = root.querySelector("#time-start-options");
+    const endOptions = root.querySelector("#time-end-options");
     const roomInput = root.querySelector("#time-room");
     const itemsInput = root.querySelector("#time-items");
     const submitButton = root.querySelector("#time-submit");
@@ -222,6 +232,114 @@
     const weekdayNames = ["日曜日", "月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日"];
     let editingId = "";
     dayInput.value = String(new Date().getDay());
+
+    function readCountSchedules() {
+      const raw = localStorage.getItem(keys.countSchedules);
+      if (!raw) {
+        return {
+          normal: [
+            { name: "朝活動・学活", start: "08:15", end: "08:25" },
+            { name: "1時間目", start: "08:40", end: "09:30" },
+            { name: "2時間目", start: "09:40", end: "10:30" },
+            { name: "3時間目", start: "10:40", end: "11:30" },
+            { name: "4時間目", start: "11:40", end: "12:30" },
+            { name: "給食準備・給食", start: "12:30", end: "13:05" },
+            { name: "清掃", start: "13:10", end: "13:25" },
+            { name: "昼休み", start: "13:25", end: "13:40", isBreak: true },
+            { name: "5時間目", start: "13:45", end: "14:35" },
+            { name: "6時間目", start: "14:45", end: "15:35" },
+            { name: "学活", start: "15:40", end: "15:50" }
+          ],
+          short: [
+            { name: "朝活動・学活", start: "08:15", end: "08:25" },
+            { name: "1時間目", start: "08:40", end: "09:25" },
+            { name: "2時間目", start: "09:35", end: "10:20" },
+            { name: "3時間目", start: "10:30", end: "11:15" },
+            { name: "4時間目", start: "11:25", end: "12:10" },
+            { name: "給食準備・給食", start: "12:10", end: "12:45" },
+            { name: "清掃", start: "12:50", end: "13:05" },
+            { name: "昼休み", start: "13:05", end: "13:20", isBreak: true },
+            { name: "5時間目", start: "13:25", end: "14:10" },
+            { name: "6時間目", start: "14:20", end: "15:05" },
+            { name: "学活", start: "15:10", end: "15:20" }
+          ],
+          test: [
+            { name: "学活", start: "08:15", end: "08:25" },
+            { name: "1時間目（テスト）", start: "08:30", end: "09:20" },
+            { name: "2時間目（テスト）", start: "09:35", end: "10:25" },
+            { name: "3時間目（テスト）", start: "10:40", end: "11:30" },
+            { name: "4時間目（テスト）", start: "11:45", end: "12:35" },
+            { name: "給食準備・給食", start: "12:35", end: "13:10" },
+            { name: "清掃", start: "13:15", end: "13:30" },
+            { name: "昼休み", start: "13:30", end: "13:40", isBreak: true },
+            { name: "5時間目", start: "13:45", end: "14:35" },
+            { name: "6時間目", start: "14:45", end: "15:35" },
+            { name: "学活", start: "15:40", end: "15:50" }
+          ]
+        };
+      }
+      try {
+        const schedules = JSON.parse(raw);
+        if (!schedules || typeof schedules !== "object") return null;
+        return schedules;
+      } catch (error) {
+        console.warn("ju!countの校時表を読み込めませんでした。", error);
+        return null;
+      }
+    }
+
+    function renderCountPeriodOptions() {
+      const schedules = readCountSchedules();
+      const labels = { normal: "通常校時", short: "短縮校時", test: "テスト校時" };
+      const starts = new Set();
+      const ends = new Set();
+      countPeriodInput.innerHTML = '<option value="">校時表を選択して時刻を入力</option>';
+
+      if (!schedules) {
+        countPeriodInput.disabled = true;
+        countPeriodInput.closest("label").append(document.createTextNode("（ju!countで校時表を設定してください）"));
+        startOptions.innerHTML = "";
+        endOptions.innerHTML = "";
+        return;
+      }
+
+      countPeriodInput.disabled = false;
+      ["normal", "short", "test"].forEach((mode) => {
+        if (!Array.isArray(schedules[mode]) || schedules[mode].length === 0) return;
+        const group = document.createElement("optgroup");
+        group.label = labels[mode];
+        schedules[mode].forEach((period, index) => {
+          if (!period || !period.start || !period.end) return;
+          starts.add(period.start);
+          ends.add(period.end);
+          const option = document.createElement("option");
+          option.value = `${mode}:${index}`;
+          option.textContent = `${period.name}（${period.start}–${period.end}）`;
+          group.append(option);
+        });
+        if (group.children.length) countPeriodInput.append(group);
+      });
+      startOptions.innerHTML = Array.from(starts).sort().map((time) =>
+        `<option value="${escapeHtml(time)}"></option>`).join("");
+      endOptions.innerHTML = Array.from(ends).sort().map((time) =>
+        `<option value="${escapeHtml(time)}"></option>`).join("");
+    }
+
+    countPeriodInput.addEventListener("change", () => {
+      const schedules = readCountSchedules();
+      if (!countPeriodInput.value || !schedules) return;
+      const separator = countPeriodInput.value.indexOf(":");
+      const mode = countPeriodInput.value.slice(0, separator);
+      const index = Number(countPeriodInput.value.slice(separator + 1));
+      const period = schedules[mode]?.[index];
+      if (!period) return;
+      startInput.value = period.start;
+      endInput.value = period.end;
+      subjectInput.value = subjectInput.value || (period.isBreak ? "" : period.name === "無題" ? "" : period.name);
+      showStatus("ju!countの校時を時刻に反映しました。");
+    });
+
+    renderCountPeriodOptions();
 
     function renderWeek() {
       const today = new Date().getDay();
@@ -339,9 +457,10 @@
     });
 
     window.addEventListener("storage", (event) => {
-      if (event.key !== keys.timetable) return;
+      if (event.key !== keys.timetable && event.key !== keys.countSchedules && event.key !== keys.countMode) return;
       safely(() => {
-        entries = readArray(keys.timetable);
+        if (event.key === keys.timetable) entries = readArray(keys.timetable);
+        if (event.key === keys.countSchedules || event.key === keys.countMode) renderCountPeriodOptions();
         renderWeek();
       });
     });

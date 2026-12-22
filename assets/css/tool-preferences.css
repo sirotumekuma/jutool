@@ -57,6 +57,14 @@ body.dark-mode .reminder-add-button, body.dark-mode .reminder-submit { color: #2
     right: auto;
     z-index: auto;
   }
+  .language-select {
+    width: 112px;
+    max-width: 112px;
+    height: 40px;
+    box-sizing: border-box;
+    padding: 0 10px;
+    line-height: 38px;
+  }
   .tool-header__label { position: static; top: auto; }
   .tool-preferences__row { align-items: flex-start; flex-direction: column; }
   .tool-preferences__filters, .tool-preferences__backup { width: 100%; }

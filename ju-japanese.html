@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="国語を楽しく学ぶ ju!japanese">
+  <meta name="theme-color" content="#c94b37">
+  <title>ju!japanese - ju!tools</title>
+  <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg">
+  <link rel="alternate icon" type="image/png" href="assets/images/jutools.png">
+  <link rel="manifest" href="ju-tools.webmanifest">
+  <link rel="stylesheet" href="assets/css/jutools.css">
+  <link rel="stylesheet" href="assets/css/ju-japanese.css">
+</head>
+<body class="japanese-page">
+  <main class="japanese-app">
+    <header class="japanese-header">
+      <a class="japanese-back" href="index.html">← ju!tools</a>
+      <h1>ju!japanese</h1>
+      <div class="japanese-actions">
+        <select class="language-select" data-language-selector aria-label="表示言語">
+          <option value="ja">日本語</option>
+          <option value="en">English</option>
+          <option value="zh">中文</option>
+        </select>
+        <button id="japanese-theme" class="japanese-icon-button" type="button" aria-label="ダークモードに切り替え">◐</button>
+      </div>
+    </header>
+
+    <section class="japanese-hero">
+      <p>JAPANESE / 言葉のツール</p>
+      <h2>言葉の意味を、<br>もっと楽しく。</h2>
+    </section>
+
+    <section class="japanese-panel" aria-labelledby="antonym-title">
+      <div class="japanese-panel-heading">
+        <div>
+          <p class="japanese-kicker">対義語ツール</p>
+          <h2 id="antonym-title">言葉を対義語に変える</h2>
+        </div>
+        <button id="antonym-random" class="japanese-button" type="button">ランダム</button>
+      </div>
+
+      <form id="antonym-form" class="antonym-form">
+        <label for="antonym-word">言葉を入力</label>
+        <div class="antonym-input-row">
+          <input id="antonym-word" type="text" maxlength="30" autocomplete="off" required placeholder="例：明るい">
+          <button class="japanese-button japanese-button--primary" type="submit">対義語を見る</button>
+        </div>
+      </form>
+
+      <div id="antonym-result" class="antonym-result" aria-live="polite">
+        <span>対義語</span>
+        <strong>言葉を入力してください</strong>
+      </div>
+
+      <details class="antonym-custom">
+        <summary>対義語ペアを追加</summary>
+        <form id="antonym-custom-form" class="antonym-custom-form">
+          <label>言葉A<input id="antonym-custom-a" type="text" maxlength="30" required></label>
+          <label>言葉B（対義語）<input id="antonym-custom-b" type="text" maxlength="30" required></label>
+          <button class="japanese-button" type="submit">ペアを保存</button>
+        </form>
+        <p id="antonym-custom-status" class="japanese-status" role="status"></p>
+      </details>
+    </section>
+  </main>
+
+  <script src="assets/js/i18n.js"></script>
+  <script src="assets/js/ju-tools-ui.js"></script>
+  <script src="assets/js/ju-japanese.js"></script>
+  <script src="assets/js/ju-tools-pwa.js"></script>
+</body>
+</html>

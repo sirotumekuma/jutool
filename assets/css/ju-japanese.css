@@ -1,0 +1,68 @@
+body.japanese-page {
+  --japanese-accent: #c94b37;
+  --japanese-accent-soft: #f1d2c6;
+  --japanese-ink: #2d2925;
+  min-height: 100vh;
+  margin: 0;
+  color: var(--japanese-ink);
+  background:
+    linear-gradient(rgba(201,75,55,.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(201,75,55,.045) 1px, transparent 1px),
+    #f8f5ef;
+  background-size: 28px 28px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans JP", sans-serif;
+}
+body.japanese-page.dark-mode {
+  --japanese-accent: #ef8068;
+  --japanese-accent-soft: #50342d;
+  --japanese-ink: #f5eee7;
+  background:
+    linear-gradient(rgba(239,128,104,.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(239,128,104,.045) 1px, transparent 1px),
+    #171311;
+  background-size: 28px 28px;
+  color-scheme: dark;
+}
+.japanese-app { width: min(calc(100% - 48px), 980px); margin: 0 auto; padding: 26px 0 52px; }
+.japanese-header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 54px; margin-bottom: 28px; }
+.japanese-header h1 { margin: 0; font-size: 1.25rem; letter-spacing: -.04em; text-align: center; }
+.japanese-back { color: var(--japanese-ink); font-size: .78rem; font-weight: 800; text-decoration: none; }
+.japanese-back:hover { color: var(--japanese-accent); }
+.japanese-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.japanese-actions .language-select { position: static; width: 112px; height: 40px; padding: 0 10px; border-radius: 12px; }
+.japanese-icon-button { width: 40px; height: 40px; border: 1px solid color-mix(in srgb, var(--japanese-ink) 16%, transparent); border-radius: 50%; color: var(--japanese-ink); background: color-mix(in srgb, #fff 86%, transparent); cursor: pointer; }
+.japanese-hero { min-height: 230px; display: grid; align-content: center; padding: 38px; border: 1px solid color-mix(in srgb, var(--japanese-accent) 35%, transparent); border-radius: 24px 8px 24px 8px; background: linear-gradient(135deg, color-mix(in srgb, var(--japanese-accent-soft) 72%, #fff), color-mix(in srgb, #fff 82%, var(--japanese-accent-soft))); box-shadow: 0 18px 45px rgba(84,54,40,.08); }
+.japanese-hero p { margin: 0 0 12px; color: var(--japanese-accent); font-size: .68rem; font-weight: 900; letter-spacing: .16em; }
+.japanese-hero h2 { margin: 0; font-size: clamp(2.2rem, 7vw, 4.8rem); letter-spacing: -.08em; line-height: 1.03; }
+.japanese-panel { margin-top: 18px; padding: clamp(18px, 4vw, 32px); border: 1px solid color-mix(in srgb, var(--japanese-ink) 12%, transparent); border-radius: 16px 30px 16px 30px; background: color-mix(in srgb, #fff 94%, var(--japanese-accent-soft)); box-shadow: 0 14px 34px rgba(84,54,40,.06); }
+body.japanese-page.dark-mode .japanese-panel, body.japanese-page.dark-mode .japanese-icon-button { background: #211d1a; }
+.japanese-panel-heading { display: flex; align-items: end; justify-content: space-between; gap: 14px; }
+.japanese-panel-heading h2 { margin: 3px 0 0; font-size: 1.35rem; }
+.japanese-kicker { margin: 0; color: var(--japanese-accent); font-size: .66rem; font-weight: 900; letter-spacing: .12em; }
+.japanese-button { min-height: 44px; padding: 10px 15px; border: 1px solid color-mix(in srgb, var(--japanese-ink) 14%, transparent); border-radius: 999px; color: var(--japanese-ink); background: transparent; cursor: pointer; font-weight: 800; }
+.japanese-button:hover { border-color: var(--japanese-accent); color: var(--japanese-accent); }
+.japanese-button--primary { border-color: var(--japanese-accent); color: #fff; background: var(--japanese-accent); }
+.japanese-button--primary:hover { color: #fff; background: color-mix(in srgb, var(--japanese-accent) 82%, #fff); }
+.antonym-form { display: grid; gap: 8px; margin-top: 24px; }
+.antonym-form > label { color: var(--japanese-ink); font-size: .78rem; font-weight: 800; }
+.antonym-input-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.antonym-input-row input, .antonym-custom-form input { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--japanese-ink) 14%, transparent); border-radius: 10px; color: var(--japanese-ink); background: color-mix(in srgb, #fff 92%, transparent); font: inherit; }
+body.japanese-page.dark-mode .antonym-input-row input, body.japanese-page.dark-mode .antonym-custom-form input { background: #171311; }
+.antonym-result { display: grid; min-height: 150px; place-items: center; align-content: center; gap: 8px; margin-top: 18px; border: 1px dashed color-mix(in srgb, var(--japanese-accent) 38%, transparent); border-radius: 14px 28px 14px 28px; background: color-mix(in srgb, var(--japanese-accent-soft) 30%, transparent); text-align: center; }
+.antonym-result span { color: var(--japanese-accent); font-size: .7rem; font-weight: 900; }
+.antonym-result strong { max-width: 90%; font-size: clamp(2rem, 8vw, 4.5rem); letter-spacing: -.06em; overflow-wrap: anywhere; }
+.antonym-custom { margin-top: 16px; border-top: 1px solid color-mix(in srgb, var(--japanese-ink) 10%, transparent); padding-top: 12px; }
+.antonym-custom summary { cursor: pointer; font-size: .78rem; font-weight: 800; }
+.antonym-custom-form { display: grid; grid-template-columns: 1fr 1fr auto; align-items: end; gap: 8px; margin-top: 12px; }
+.antonym-custom-form label { display: grid; gap: 7px; font-size: .72rem; font-weight: 800; }
+.japanese-status { min-height: 1.4em; margin: 8px 0 0; color: var(--japanese-accent); font-size: .72rem; }
+@media (max-width: 680px) {
+  .japanese-app { width: min(calc(100% - 24px), 980px); padding-top: 16px; }
+  .japanese-header { grid-template-columns: auto 1fr auto; gap: 8px; }
+  .japanese-header h1 { font-size: 1.05rem; }
+  .japanese-hero { min-height: 190px; padding: 24px 20px; }
+  .antonym-input-row { grid-template-columns: 1fr; }
+  .antonym-input-row .japanese-button { width: 100%; }
+  .antonym-custom-form { grid-template-columns: 1fr; }
+  .japanese-actions .language-select { width: 84px; max-width: 84px; }
+}
